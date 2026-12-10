@@ -1,0 +1,21 @@
+{
+  "name": "FarmUp - إدارة ضيعات النخيل",
+  "short_name": "FarmUp",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5EBDD",
+  "theme_color": "#2E6B3A",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

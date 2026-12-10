@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#2E6B3A">
+<title>FarmUp - إدارة ضيعات النخيل</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon.png">
+<link rel="apple-touch-icon" href="./icon.png">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div class="login-screen" id="loginScreen">
+<div class="login-card">
+<div class="login-logo"><img src="./icon.png" alt="FarmUp" style="width:100%;height:100%;object-fit:cover;border-radius:18px"></div>
+<h1 class="login-title">FarmUp</h1>
+<p class="login-subtitle" id="loginSubtitle">إدارة ضيعات النخيل</p>
+<div style="margin-bottom:14px">
+<button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="loginLangLabel">FR</span></button>
+</div>
+<div class="login-error" id="loginError">البريد الإلكتروني أو كلمة المرور غير صحيحة</div>
+<div class="form-group">
+<label id="lblLoginEmail">البريد الإلكتروني</label>
+<input type="email" id="loginEmail" placeholder="example@farmup.ma" dir="ltr">
+</div>
+<div class="form-group">
+<label id="lblLoginPassword">كلمة المرور</label>
+<input type="password" id="loginPassword" placeholder="••••••••" dir="ltr">
+</div>
+<button class="btn btn-primary" id="btnLogin" onclick="handleLogin()">تسجيل الدخول</button>
+</div>
+</div>
+
+<!-- Main App -->
+<div class="app" id="mainApp">
+<!-- Top Bar -->
+<div class="topbar">
+<div class="topbar-brand">
+<div class="topbar-logo"><img src="./icon.png" alt="FarmUp" style="width:100%;height:100%;object-fit:cover;border-radius:8px"></div>
+<span class="topbar-title">FarmUp</span>
+</div>
+<div class="topbar-user">
+<span class="user-badge" id="userBadge"></span>
+<div class="topbar-actions">
+<button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="topLangLabel">FR</span></button>
+<button type="button" class="btn btn-sm btn-secondary" id="topDashBtn" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
+<button type="button" class="btn btn-sm btn-danger" id="topLogoutBtn" onclick="handleLogout()">خروج</button>
+</div>
+</div>
+</div>
+
+<!-- Navigation -->
+<div class="nav-tabs" id="navTabs">
+<button type="button" class="nav-tab active" data-tab="scan" id="navScanBtn" onclick="switchTab('scan')">📷 مسح النخلة</button>
+<button type="button" class="nav-tab" data-tab="dashboard" id="navDashBtn" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
+<button type="button" class="nav-tab" id="qrGenTabBtn" data-tab="qrgen" onclick="switchTab('qrgen')" style="display:none">🔳 مولّد QR</button>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+<!-- Scan Tab -->
+<div class="tab-content active" id="tab-scan">
+<div class="last-scanned" id="lastScannedCard" style="display:none">
+<div class="last-scanned-header">
+<div>
+<div style="font-size:12px;color:var(--text-light)" id="lblLastScanned">آخر نخلة ممسوحة</div>
+<div class="last-scanned-code" id="lastScannedCode"></div>
+<div style="font-size:12px;font-weight:700;color:var(--text)" id="lastScannedIdentifiant"></div>
+</div>
+<button type="button" class="btn btn-sm btn-secondary" id="btnEditLast" onclick="editLastScanned()">✏️ تعديل</button>
+</div>
+<div id="lastScannedDetails" style="font-size:13px;color:var(--text-light)"></div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="scannerCardTitle">📷 مسح رمز النخلة</div>
+</div>
+<div id="qr-reader"></div>
+<button type="button" class="btn btn-sm btn-secondary" id="startScanBtn" onclick="startScanner()" style="margin-bottom:12px;width:100%">
+📸 تشغيل الكاميرا
+</button>
+<div class="manual-input">
+<input type="text" id="manualCode" placeholder="أدخل رمز النخلة (مثال: 0001 أو P1-0001)..." dir="ltr" style="text-align:left">
+<button type="button" class="btn btn-sm btn-lime" id="btnManualEnter" onclick="submitManualCode()">إدخال</button>
+</div>
+<div style="font-size:12px;color:var(--text-light);margin-bottom:8px" id="lblQuickSim">مسح سريع تجريبي:</div>
+<div class="simulate-btns">
+<button type="button" class="simulate-btn" onclick="simulateScan('P1-0001')">P1-0001</button>
+<button type="button" class="simulate-btn" onclick="simulateScan('P1-0002')">P1-0002</button>
+<button type="button" class="simulate-btn" onclick="simulateScan('P2-0001')">P2-0001</button>
+<button type="button" class="simulate-btn" onclick="simulateScan('P3-0001')">P3-0001</button>
+<button type="button" class="simulate-btn" onclick="simulateScan('P4-0004')">P4-0004</button>
+</div>
+</div>
+
+<div class="card" id="palmFormCard" style="display:none">
+<div class="card-header">
+<div class="card-title" id="palmFormTitle">🌴 معلومات وسجل النخلة</div>
+<div class="scanned-code" style="margin:0">
+<div style="font-size:11px;color:var(--text-light)" id="lblIdentifiantBadge">Identifiant / المعرّف</div>
+<div class="code" id="currentPalmCode"></div>
+</div>
+</div>
+
+<div class="palm-form">
+<div class="form-row-3">
+<div class="form-group" style="margin-bottom:0">
+<label id="lblParcelInput">البارسيل (Parcel)</label>
+<input type="text" id="palmParcelInput" placeholder="مثال: P1" dir="ltr" onchange="syncLocationMeta()">
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblLineInput">الليي / الخط (Ligne)</label>
+<input type="text" id="palmLineInput" placeholder="مثال: L01 أو 1" dir="ltr" onchange="syncLocationMeta()">
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblPalmNumInput">رقم النخلة</label>
+<input type="text" id="palmNumberInput" placeholder="مثال: 0001 أو 12" dir="ltr" onchange="syncLocationMeta()">
+</div>
+</div>
+
+<div class="form-row">
+<div class="form-group" style="margin-bottom:0">
+<label id="lblVariety">النوع</label>
+<select id="palmVariety">
+<option value="مجهول">مجهول</option>
+<option value="بوفقوس">بوفقوس</option>
+<option value="النجدة">النجدة</option>
+</select>
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblNet">الشبكة / الفيلي</label>
+<select id="palmNet">
+<option value="كاينة شبكة">كاينة شبكة</option>
+<option value="بلا شبكة">بلا شبكة</option>
+</select>
+</div>
+</div>
+
+<div class="form-row">
+<div class="form-group" style="margin-bottom:0">
+<label id="lblPollination">التلقيح</label>
+<select id="palmPollination">
+<option value="ملقحة">ملقحة (نعم)</option>
+<option value="غير ملقحة">غير ملقحة (لا)</option>
+</select>
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblCleaning">التنقية</label>
+<select id="palmCleaning">
+<option value="منقية">منقية</option>
+<option value="فيها أشواك">فيها أشواك</option>
+<option value="فيها ربيع">فيها ربيع</option>
+</select>
+</div>
+</div>
+
+<div class="form-group" style="margin-bottom:0">
+<label id="lblPollCount">عدد التلقيح</label>
+<div class="counter-group">
+<button type="button" class="counter-btn minus" onclick="updatePollCount(-1)">−</button>
+<span class="count" id="pollCount">0</span>
+<button type="button" class="counter-btn plus" onclick="updatePollCount(1)">+</button>
+</div>
+</div>
+
+<div class="form-group" style="margin-bottom:0">
+<label id="lblBunchesSection">العراجين وتوزيع الكيلوات</label>
+<div class="bunch-box">
+<div class="bunch-total-row">
+<div>
+<div style="font-weight:700;font-size:14px" id="lblTotalBunches">شحال من عرجون؟ (العدد الإجمالي)</div>
+<div style="font-size:11px;color:var(--text-light)" id="lblTotalBunchesSub">حدّد عدد العراجين أولاً ثم وزّعهم على مجالات الكيلوات</div>
+</div>
+<div class="counter-group" style="padding:6px 10px">
+<button type="button" class="counter-btn minus" onclick="updateTotalBunches(-1)">−</button>
+<span class="count" id="totalBunchesCount">0</span>
+<button type="button" class="counter-btn plus" onclick="updateTotalBunches(1)">+</button>
+</div>
+</div>
+
+<div class="weight-range-grid">
+<div class="range-card">
+<div class="range-title" id="lblRange1">1 إلى 2 كغ</div>
+<div class="range-sub" id="lblRange1Sub">متوسط ~1.5 كغ</div>
+<div style="display:flex;align-items:center;gap:6px">
+<button type="button" class="counter-btn minus" onclick="updateRangeCount('r1_2',-1)">−</button>
+<span class="count" id="count_r1_2" style="font-size:18px;font-weight:800;color:var(--palm-green);min-width:24px;text-align:center">0</span>
+<button type="button" class="counter-btn plus" onclick="updateRangeCount('r1_2',1)">+</button>
+</div>
+</div>
+
+<div class="range-card">
+<div class="range-title" id="lblRange2">2 إلى 5 كغ</div>
+<div class="range-sub" id="lblRange2Sub">متوسط ~3.5 كغ</div>
+<div style="display:flex;align-items:center;gap:6px">
+<button type="button" class="counter-btn minus" onclick="updateRangeCount('r2_5',-1)">−</button>
+<span class="count" id="count_r2_5" style="font-size:18px;font-weight:800;color:var(--palm-green);min-width:24px;text-align:center">0</span>
+<button type="button" class="counter-btn plus" onclick="updateRangeCount('r2_5',1)">+</button>
+</div>
+</div>
+
+<div class="range-card">
+<div class="range-title" id="lblRange3">5 إلى 8 كغ</div>
+<div class="range-sub" id="lblRange3Sub">متوسط ~6.5 كغ</div>
+<div style="display:flex;align-items:center;gap:6px">
+<button type="button" class="counter-btn minus" onclick="updateRangeCount('r5_8',-1)">−</button>
+<span class="count" id="count_r5_8" style="font-size:18px;font-weight:800;color:var(--palm-green);min-width:24px;text-align:center">0</span>
+<button type="button" class="counter-btn plus" onclick="updateRangeCount('r5_8',1)">+</button>
+</div>
+</div>
+</div>
+
+<div class="bunch-note" id="bunchDistributionNote">
+الموزّع: 0 من أصل 0 عرجون
+</div>
+</div>
+</div>
+
+<div class="weight-display">
+<div class="weight-label" id="lblEstWeight">الوزن التقديري الإجمالي</div>
+<div class="weight-val" id="estimatedWeight">0 كغ</div>
+</div>
+
+<button type="button" class="btn btn-primary" id="btnSaveRecord" onclick="savePalmRecord()" style="margin-top:4px">
+💾 حفظ السجل
+</button>
+</div>
+</div>
+</div>
+
+<!-- Dashboard Tab -->
+<div class="tab-content" id="tab-dashboard">
+<div class="farm-tonage-banner" id="farmTonageBanner"></div>
+<div class="stats-grid" id="statsGrid"></div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="exportCardTitle">📥 تصدير الملفات المرتبة (CSV / PDF)</div>
+</div>
+<div style="font-size:12px;color:var(--text-light);margin-bottom:8px" id="exportCardDesc">
+اختر الفئة أو القطعة ثم حمّل ملف CSV مرتب كجدول أو ملف PDF جدول مباشرة على هاتفك.
+</div>
+<div class="export-box">
+<div class="export-controls">
+<div class="form-group" style="margin-bottom:0">
+<label id="lblExportCategory">فئة التصدير (Catégorie)</label>
+<select id="exportCategory">
+<option value="ALL">الكل (Tous les palmiers)</option>
+<option value="POLLINATED">الملقحة فقط (Pollinisés)</option>
+<option value="UNPOLLINATED">غير الملقحة فقط (Non pollinisés)</option>
+</select>
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblExportParcel">القطعة (Parcelle)</label>
+<select id="exportParcel">
+<option value="ALL">كل القطع (Toutes)</option>
+</select>
+</div>
+</div>
+<div class="export-btns">
+<button type="button" class="btn btn-sm btn-primary" style="width:auto" id="btnDownloadCSV" onclick="downloadFilteredCSV()">⬇️ تحميل CSV</button>
+<button type="button" class="btn btn-sm btn-secondary" id="btnDownloadPDF" onclick="downloadFilteredPDF()">📄 تحميل PDF جدول</button>
+<button type="button" class="btn btn-sm btn-lime" id="btnCopyFilteredCSV" onclick="copyCSV()">📋 نسخ CSV</button>
+</div>
+</div>
+</div>
+
+<div class="admin-section" id="adminSection" style="display:none">
+<div class="admin-title" id="adminSectionTitle">⚙️ أدوات المسؤول</div>
+<div class="admin-actions">
+<button type="button" class="btn btn-sm btn-primary" style="width:auto" id="btnAddParcel" onclick="showAddParcelModal()">➕ إضافة قطعة</button>
+<button type="button" class="btn btn-sm btn-secondary" id="btnSummaryModal" onclick="openSummaryModal()">📄 ملخص الطوناج</button>
+<button type="button" class="btn btn-sm btn-danger" id="btnResetDemo" onclick="resetDemo()">🔄 إعادة تعيين</button>
+</div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="filterCardTitle">🔎 تصفية وبحث النخيل والقطع</div>
+</div>
+<div class="filter-bar">
+<input type="text" id="filterSearch" placeholder="بحث برقم أو رمز نخلة (مثال: P1-0001)..." oninput="applyDashboardFilters()">
+<select id="filterParcel" onchange="applyDashboardFilters()">
+<option value="ALL">كل القطع (P1 - P8)</option>
+</select>
+<select id="filterVariety" onchange="applyDashboardFilters()">
+<option value="ALL">كل الأصناف</option>
+<option value="مجهول">مجهول</option>
+<option value="بوفقوس">بوفقوس</option>
+<option value="النجدة">النجدة</option>
+</select>
+<select id="filterScanStatus" onchange="applyDashboardFilters()">
+<option value="ALL">كل المربعات (ممسوحة وغير ممسوحة)</option>
+<option value="SCANNED">ممسوحة فقط (أخضر)</option>
+<option value="UNSCANNED">غير ممسوحة فقط (رمادي)</option>
+</select>
+</div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="parcelGridTitle">📦 إنتاج القطع وخريطة المربعات (رمادي = غير ممسوح ، أخضر = ممسوح)</div>
+</div>
+<div class="legend-row">
+<span class="legend-item"><span class="swatch unscanned"></span> <span id="lblLegendUnscanned">غير ممسوحة</span></span>
+<span class="legend-item"><span class="swatch scanned"></span> <span id="lblLegendScanned">ممسوحة</span></span>
+<span class="legend-item" id="gridCapacityNote"></span>
+</div>
+<div id="parcelList"></div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="breakdownCardTitle">🌿 توزيع الأصناف وحالة الخدمة والعراجين</div>
+</div>
+<div id="breakdownSection"></div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="workersCardTitle">👷 إنتاج العمال وتنبيهات المتابعة</div>
+</div>
+<div id="workersAndAlertsSection"></div>
+</div>
+
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="recentScansTitle">🕐 آخر عمليات المسح</div>
+</div>
+<div id="recentScans"></div>
+</div>
+</div>
+
+<!-- QR Generator Tab -->
+<div class="tab-content" id="tab-qrgen">
+<div class="card">
+<div class="card-header">
+<div class="card-title" id="qrGenTitle">🔳 مولّد رموز QR (للأدمن فقط - بدون ليني)</div>
+</div>
+<p style="font-size:13px;color:var(--text-light);margin-bottom:16px" id="qrGenDesc">
+يُولّد رموز QR للنخيل بدون الليي، ويُحدَّد الليي والبارسيل عند المسح وتعبئة المعلومات
+</p>
+<div class="qr-gen-grid">
+<div class="form-group">
+<label id="lblQrParcel">البارسيل</label>
+<select id="qrPrefix">
+<option value="">بدون بارسيل (رقم النخلة فقط)</option>
+<option value="P1">P1</option>
+<option value="P2">P2</option>
+<option value="P3">P3</option>
+<option value="P4">P4</option>
+<option value="P5">P5</option>
+<option value="P6">P6</option>
+<option value="P7">P7</option>
+<option value="P8">P8</option>
+</select>
+</div>
+<div class="form-group">
+<label id="lblQrStart">رقم البداية</label>
+<input type="number" id="qrStart" value="1" min="1" dir="ltr">
+</div>
+<div class="form-group">
+<label id="lblQrCount">عدد الرموز</label>
+<input type="number" id="qrCount" value="4" min="1" max="50" dir="ltr">
+</div>
+</div>
+<button type="button" class="btn btn-primary" id="btnGenQR" onclick="generateQRCodes()" style="margin-top:8px">
+🔳 إنشاء الرموز
+</button>
+<div class="qr-codes-grid" id="qrCodesGrid"></div>
+</div>
+</div>
+
+</div>
+</div>
+
+<!-- Modals -->
+<div class="modal-overlay" id="addParcelModal">
+<div class="modal">
+<button type="button" class="modal-close" onclick="closeModal('addParcelModal')">✕</button>
+<div class="modal-title" id="addParcelModalTitle">➕ إضافة قطعة جديدة</div>
+<div class="form-group">
+<label id="lblNewParcelName">اسم القطعة</label>
+<input type="text" id="newParcelName" placeholder="مثال: P9" dir="ltr" style="text-align:left">
+</div>
+<div class="form-group">
+<label id="lblNewParcelCap">عدد نخيل القطعة</label>
+<input type="number" id="newParcelCapacity" value="250" min="1" dir="ltr">
+</div>
+<div class="form-group">
+<label id="lblNewParcelKg">الوزن الأولي (كغ)</label>
+<input type="number" id="newParcelWeight" value="0" min="0" dir="ltr">
+</div>
+<button type="button" class="btn btn-primary" id="btnConfirmAddParcel" onclick="addParcel()">إضافة</button>
+</div>
+</div>
+
+<div class="modal-overlay" id="palmDetailModal">
+<div class="modal">
+<button type="button" class="modal-close" onclick="closeModal('palmDetailModal')">✕</button>
+<div class="modal-title" id="palmDetailTitle">🌴 تفاصيل النخلة</div>
+<div id="palmDetailBody"></div>
+<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap" id="palmDetailActions"></div>
+</div>
+</div>
+
+<div class="modal-overlay" id="summaryModal">
+<div class="modal">
+<button type="button" class="modal-close" onclick="closeModal('summaryModal')">✕</button>
+<div class="modal-title" id="summaryModalTitle">📄 ملخص الطوناج والإنتاج</div>
+<textarea class="csv-textarea" id="summaryTextarea" readonly style="height:240px"></textarea>
+<button type="button" class="btn btn-primary" id="btnCopySummary" onclick="copySummaryText()" style="margin-top:12px">📋 نسخ الملخص</button>
+</div>
+</div>
+
+<div class="modal-overlay" id="csvModal">
+<div class="modal">
+<button type="button" class="modal-close" onclick="closeModal('csvModal')">✕</button>
+<div class="modal-title" id="csvModalTitle">📋 بيانات CSV</div>
+<p style="font-size:13px;color:var(--text-light);margin-bottom:12px" id="csvModalDesc">انسخ البيانات أدناه:</p>
+<textarea class="csv-textarea" id="csvTextarea" readonly></textarea>
+<button type="button" class="btn btn-secondary" id="btnCopyCSVModal" onclick="copyCSVText()" style="width:100%;margin-top:12px">📋 نسخ</button>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.error("SW error:", err);
+    });
+  });
+}
+</script>
+</body>
+</html>
