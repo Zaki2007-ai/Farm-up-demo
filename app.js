@@ -1,6 +1,6 @@
 // ===== SUPABASE CONFIG =====
-const SUPABASE_URL = 'https://yzxapbrjejfghfkwbced.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_n9apb5DCVRkMppE...';
+const SUPABASE_URL = 'https://oeqscnccppwfspmdljfc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_9VgclH4DKBXolz2BG5IJqQ_IhrjZ1Qh';
 
 const sbHeaders = {
   'apikey': SUPABASE_KEY,
