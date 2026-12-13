@@ -394,6 +394,42 @@ function kgToTonage(kg) {
   return (Number(kg || 0) / 1000).toFixed(2);
 }
 
+function extractPalmCodeFromInput(rawInput) {
+  const clean = String(rawInput || '').trim();
+  if (!clean) return '';
+  try {
+    if (clean.startsWith('http://') || clean.startsWith('https://')) {
+      const urlObj = new URL(clean);
+      const paramCode = urlObj.searchParams.get('palm') || urlObj.searchParams.get('code');
+      if (paramCode) return paramCode.trim();
+    }
+  } catch (e) {}
+  return clean;
+}
+
+function capturePendingPalmFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const palmFromUrl = params.get('palm') || params.get('code');
+    if (palmFromUrl) {
+      sessionStorage.setItem('farmup_pending_palm', palmFromUrl.trim());
+      const cleanUrl = window.location.origin + window.location.pathname;
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+  } catch (e) {}
+}
+
+function handlePendingPalmAfterAuth() {
+  const pending = sessionStorage.getItem('farmup_pending_palm');
+  if (pending && currentUser) {
+    sessionStorage.removeItem('farmup_pending_palm');
+    switchTab('scan');
+    setTimeout(() => {
+      processScannedCode(pending);
+    }, 150);
+  }
+}
+
 function parseCodeParts(code) {
   const clean = String(code || '').trim();
   let parcel = 'P1';
@@ -688,6 +724,7 @@ applyLanguageUI();
 refreshDashboard();
 restoreLastScanned();
 syncFromSupabase();
+handlePendingPalmAfterAuth();
 }
 
 function checkAuth() {
@@ -719,6 +756,10 @@ if (tab !== 'scan') stopScanner();
 // ===== SCANNER =====
 function startScanner() {
 if (scannerRunning) { stopScanner(); return; }
+if (typeof Html5Qrcode === 'undefined') {
+  showToast(currentLang === 'fr' ? '⚠️ Scanner non chargé' : '⚠️ مكتبة الكاميرا غير محمّلة');
+  return;
+}
 scanner = new Html5Qrcode("qr-reader");
 scanner.start(
 { facingMode: "environment" },
@@ -732,7 +773,7 @@ stopScanner();
 scannerRunning = true;
 document.getElementById('startScanBtn').textContent = t('stopScanBtn');
 }).catch(() => {
-showToast(currentLang === 'fr' ? '⚠️ Caméra indisponible - saisie manuelle' : '⚠️ تعذر تشغيل الكاميرا - استخدم الإدخال اليدوي');
+showToast(currentLang === 'fr' ? '⚠️ Caméra indisponible - saisie manuelle' : '⚠️ تعذر تشغيل الكاميرا - تأكد من صلاحية الكاميرا أو استخدم الإدخال اليدوي');
 });
 }
 
@@ -790,6 +831,8 @@ function openPalmEditor(code, fallbackParcel = 'P1', fallbackNum = '') {
 }
 
 function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
+code = extractPalmCodeFromInput(code);
+if (!code) return;
 currentPalmCode = code;
 const parsed = parseCodeParts(code);
 
@@ -1800,9 +1843,13 @@ const start = parseInt(document.getElementById('qrStart').value) || 1;
 const grid = document.getElementById('qrCodesGrid');
 grid.innerHTML = '';
 
+const baseUrl = window.location.origin + window.location.pathname;
+
 for (let i = 0; i < count; i++) {
 const num = String(start + i).padStart(4, '0');
 const code = prefix ? `${prefix}-${num}` : num;
+const qrPayloadUrl = `${baseUrl}?palm=${encodeURIComponent(code)}`;
+
 const item = document.createElement('div');
 item.className = 'qr-item';
 const qrDiv = document.createElement('div');
@@ -1822,7 +1869,7 @@ item.appendChild(copyBtn);
 grid.appendChild(item);
 
 new QRCode(qrDiv, {
-text: code,
+text: qrPayloadUrl,
 width: 120,
 height: 120,
 colorDark: '#3E2A1A',
@@ -1853,6 +1900,7 @@ setTimeout(() => toast.classList.remove('show'), 2500);
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
+capturePendingPalmFromUrl();
 applyLanguageUI();
 checkAuth();
 document.getElementById('loginPassword').addEventListener('keypress', (e) => {
