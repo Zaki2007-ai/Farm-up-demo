@@ -125,13 +125,49 @@
 </div>
 </div>
 
+<!-- 4 المربعات الرئيسية بعد المسح -->
+<div id="fourBoxesMenu" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
+<button type="button" class="btn btn-secondary" id="boxBtnCleaningNet" onclick="openPalmStepBox('cleaning_net')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<span id="box1Title" style="font-weight:800;font-size:14px">🧹 التنقية والشبكة</span>
+<span id="box1Sub" style="font-size:11px;opacity:0.85">Nettoyage &amp; Filet</span>
+<span id="box1Status" style="font-size:11px;margin-top:2px"></span>
+</button>
+
+<button type="button" class="btn btn-secondary" id="boxBtnPollination" onclick="openPalmStepBox('pollination')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<span id="box2Title" style="font-weight:800;font-size:14px">🌼 التلقيح</span>
+<span id="box2Sub" style="font-size:11px;opacity:0.85">Pollinisation</span>
+<span id="box2Status" style="font-size:11px;margin-top:2px"></span>
+</button>
+
+<button type="button" class="btn btn-secondary" id="boxBtnProduction" onclick="openPalmStepBox('production')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<span id="box3Title" style="font-weight:800;font-size:14px">🌴 الإنتاج والصنف</span>
+<span id="box3Sub" style="font-size:11px;opacity:0.85">Production &amp; Variété</span>
+<span id="box3Status" style="font-size:11px;margin-top:2px"></span>
+</button>
+
+<button type="button" class="btn btn-secondary" id="boxBtnNotes" onclick="openPalmStepBox('notes')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<span id="box4Title" style="font-weight:800;font-size:14px">📝 الملاحظات وتساقط الثمار</span>
+<span id="box4Sub" style="font-size:11px;opacity:0.85">Notes &amp; Chute des fruits</span>
+<span id="box4Status" style="font-size:11px;margin-top:2px"></span>
+</button>
+</div>
+
+<!-- لوحة المربع المفتوح -->
+<div id="stepBoxPanel" style="display:none;border:1px solid var(--border,#ddd);border-radius:12px;padding:12px;margin-top:10px;background:rgba(0,0,0,0.02)">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+<strong id="activeStepTitle" style="font-size:15px"></strong>
+<button type="button" class="btn btn-sm btn-secondary" style="width:auto" id="btnBackToFourBoxes" onclick="backToFourBoxes()">↩ 4 مربعات</button>
+</div>
+
+<!-- محتوى المربع 1: التنقية والشبكة -->
+<div id="stepPanel_cleaning_net" style="display:none">
 <div class="form-row">
 <div class="form-group" style="margin-bottom:0">
-<label id="lblVariety">النوع</label>
-<select id="palmVariety">
-<option value="مجهول">مجهول</option>
-<option value="بوفقوس">بوفقوس</option>
-<option value="النجدة">النجدة</option>
+<label id="lblCleaning">التنقية</label>
+<select id="palmCleaning">
+<option value="منقية">منقية</option>
+<option value="فيها أشواك">فيها أشواك</option>
+<option value="فيها ربيع">فيها ربيع</option>
 </select>
 </div>
 <div class="form-group" style="margin-bottom:0">
@@ -142,9 +178,11 @@
 </select>
 </div>
 </div>
+</div>
 
-<div class="form-row">
-<div class="form-group" style="margin-bottom:0">
+<!-- محتوى المربع 2: التلقيح -->
+<div id="stepPanel_pollination" style="display:none">
+<div class="form-group">
 <label id="lblPollination">التلقيح</label>
 <select id="palmPollination">
 <option value="ملقحة">ملقحة (نعم)</option>
@@ -152,22 +190,25 @@
 </select>
 </div>
 <div class="form-group" style="margin-bottom:0">
-<label id="lblCleaning">التنقية</label>
-<select id="palmCleaning">
-<option value="منقية">منقية</option>
-<option value="فيها أشواك">فيها أشواك</option>
-<option value="فيها ربيع">فيها ربيع</option>
-</select>
-</div>
-</div>
-
-<div class="form-group" style="margin-bottom:0">
 <label id="lblPollCount">عدد التلقيح</label>
 <div class="counter-group">
 <button type="button" class="counter-btn minus" onclick="updatePollCount(-1)">−</button>
 <span class="count" id="pollCount">0</span>
 <button type="button" class="counter-btn plus" onclick="updatePollCount(1)">+</button>
 </div>
+</div>
+</div>
+
+<!-- محتوى المربع 3: الإنتاج والصنف (بدون مربع الوزن التقديري الكبير تحت) -->
+<div id="stepPanel_production" style="display:none">
+<div class="form-group">
+<label id="lblVariety">النوع</label>
+<select id="palmVariety">
+<option value="مجهول">مجهول</option>
+<option value="بوفقوس">بوفقوس</option>
+<option value="النجدة">النجدة</option>
+<option value="غير معروف">غير معروف (Inconnu)</option>
+</select>
 </div>
 
 <div class="form-group" style="margin-bottom:0">
@@ -222,14 +263,31 @@
 </div>
 </div>
 </div>
-
-<div class="weight-display">
-<div class="weight-label" id="lblEstWeight">الوزن التقديري الإجمالي</div>
-<div class="weight-val" id="estimatedWeight">0 كغ</div>
 </div>
 
-<button type="button" class="btn btn-primary" id="btnSaveRecord" onclick="savePalmRecord()" style="margin-top:4px">
-💾 حفظ السجل
+<!-- محتوى المربع 4: الملاحظات وتساقط الثمار -->
+<div id="stepPanel_notes" style="display:none">
+<div class="form-group">
+<label id="lblQuickNotes">ملاحظات سريعة (Chute des fruits / أمراض):</label>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+<button type="button" class="simulate-btn" id="btnQuickChute" onclick="appendQuickNote('تساقط الثمار (Chute des fruits)')">Chute des fruits</button>
+<button type="button" class="simulate-btn" id="btnQuickDisease" onclick="appendQuickNote('أمراض / آفات')">أمراض / آفات</button>
+<button type="button" class="simulate-btn" id="btnQuickWater" onclick="appendQuickNote('نقص السقي')">نقص السقي</button>
+</div>
+</div>
+<div class="form-group" style="margin-bottom:0">
+<label id="lblPalmNote">ملاحظة (Note)</label>
+<textarea id="palmNoteInput" rows="3" placeholder="اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)..." style="width:100%;border-radius:10px;padding:10px;border:1px solid var(--border,#ccc);font-family:inherit"></textarea>
+</div>
+</div>
+
+<button type="button" class="btn btn-primary" id="btnSaveStepRecord" onclick="savePalmRecord(true)" style="margin-top:12px">
+💾 Enregistrer
+</button>
+</div>
+
+<button type="button" class="btn btn-primary" id="btnSaveRecord" onclick="savePalmRecord(false)" style="margin-top:8px">
+💾 حفظ السجل الكامل
 </button>
 </div>
 </div>
@@ -240,7 +298,7 @@
 <div class="farm-tonage-banner" id="farmTonageBanner"></div>
 <div class="stats-grid" id="statsGrid"></div>
 
-<div class="card">
+<div class="card" id="exportCard">
 <div class="card-header">
 <div class="card-title" id="exportCardTitle">📥 تصدير الملفات المرتبة (CSV / PDF)</div>
 </div>
@@ -253,6 +311,8 @@
 <label id="lblExportCategory">فئة التصدير (Catégorie)</label>
 <select id="exportCategory">
 <option value="ALL">الكل (Tous les palmiers)</option>
+<option value="SCANNED">النخيل الممسوحة فقط</option>
+<option value="UNSCANNED">النخيل غير الممسوحة فقط</option>
 <option value="POLLINATED">الملقحة فقط (Pollinisés)</option>
 <option value="UNPOLLINATED">غير الملقحة فقط (Non pollinisés)</option>
 </select>
@@ -295,6 +355,7 @@
 <option value="مجهول">مجهول</option>
 <option value="بوفقوس">بوفقوس</option>
 <option value="النجدة">النجدة</option>
+<option value="غير معروف">غير معروف (Inconnu)</option>
 </select>
 <select id="filterScanStatus" onchange="applyDashboardFilters()">
 <option value="ALL">كل المربعات (ممسوحة وغير ممسوحة)</option>
