@@ -385,6 +385,7 @@ let bunchRanges = { r1_2: 0, r2_5: 0, r5_8: 0 };
 let pollCount = 0;
 let scanner = null;
 let scannerRunning = false;
+let isFlushingQueue = false;
 
 function isAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -468,12 +469,13 @@ function syncLocationMeta() {
   document.getElementById('palmParcelInput').value = p;
 }
 
-// ===== LOCAL STORAGE & SUPABASE SYNC =====
+// ===== LOCAL STORAGE, OFFLINE QUEUE & SUPABASE SYNC =====
 function emptyStore() {
   return {
     parcels: JSON.parse(JSON.stringify(DEFAULT_PARCELS)),
     scans: [],
-    lastScanned: null
+    lastScanned: null,
+    pendingQueue: []
   };
 }
 
@@ -494,11 +496,29 @@ function getData() {
     }
   });
   if (!Array.isArray(parsed.scans)) parsed.scans = [];
+  if (!Array.isArray(parsed.pendingQueue)) parsed.pendingQueue = [];
   return parsed;
 }
 
 function saveData(data) {
   localStorage.setItem('farmup_data', JSON.stringify(data));
+}
+
+function enqueuePendingRecord(record) {
+  const data = getData();
+  const filtered = (data.pendingQueue || []).filter(item => item.code !== record.code);
+  filtered.push({
+    ...record,
+    queuedAt: new Date().toISOString()
+  });
+  data.pendingQueue = filtered;
+  saveData(data);
+}
+
+function removeFromPendingQueue(code) {
+  const data = getData();
+  data.pendingQueue = (data.pendingQueue || []).filter(item => item.code !== code);
+  saveData(data);
 }
 
 function parseMetaFromRow(row) {
@@ -552,6 +572,10 @@ function cleanStatusText(raw) {
 }
 
 async function upsertPalmToSupabase(record) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('OFFLINE');
+  }
+
   const parcelPrefix = record.parcel || 'P1';
   const r = record.ranges || { r1_2: 0, r2_5: 0, r5_8: 0 };
   const totalB = Number(record.totalBunches || (r.r1_2 + r.r2_5 + r.r5_8) || 0);
@@ -586,7 +610,48 @@ async function upsertPalmToSupabase(record) {
   return await res.json();
 }
 
+async function flushPendingQueue(notifyOnSuccess = false) {
+  if (isFlushingQueue) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const data = getData();
+  const queue = Array.isArray(data.pendingQueue) ? [...data.pendingQueue] : [];
+  if (!queue.length) return;
+
+  isFlushingQueue = true;
+  let syncedCount = 0;
+
+  try {
+    for (const item of queue) {
+      try {
+        await upsertPalmToSupabase(item);
+        removeFromPendingQueue(item.code);
+        syncedCount += 1;
+      } catch (e) {
+        break;
+      }
+    }
+
+    if (syncedCount > 0) {
+      await syncFromSupabase();
+      if (notifyOnSuccess) {
+        showToast(
+          currentLang === 'fr'
+            ? `✅ ${syncedCount} fiche(s) synchronisée(s) avec Supabase`
+            : `✅ تمت مزامنة ${syncedCount} سجل مع Supabase وظهر في لوحة التحكم`
+        );
+      }
+    }
+  } finally {
+    isFlushingQueue = false;
+  }
+}
+
 async function syncFromSupabase() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/palms?select=*&order=updated_at.desc`, {
       headers: sbHeaders
@@ -608,10 +673,12 @@ async function syncFromSupabase() {
     });
 
     const scans = [];
+    const seenCodes = new Set();
 
     rows.forEach(row => {
       const code = row.palm_code;
       if (!code) return;
+      seenCodes.add(code);
       const meta = parseMetaFromRow(row);
       let parcelPrefix = (row.parcel || '').trim().toUpperCase();
       if (!parcelPrefix) {
@@ -659,13 +726,39 @@ async function syncFromSupabase() {
       });
     });
 
+    // Keep offline-saved records that have not yet reached Supabase
+    (localData.pendingQueue || []).forEach(pendingRec => {
+      const pPrefix = pendingRec.parcel || parseCodeParts(pendingRec.code).parcel || 'P1';
+      if (!mergedParcels[pPrefix]) {
+        mergedParcels[pPrefix] = { name: pPrefix, capacity: 250, initialKg: 0, records: [] };
+      }
+      const existingIdx = mergedParcels[pPrefix].records.findIndex(r => r.code === pendingRec.code);
+      if (existingIdx >= 0) {
+        mergedParcels[pPrefix].records[existingIdx] = pendingRec;
+      } else {
+        mergedParcels[pPrefix].records.push(pendingRec);
+      }
+      if (!seenCodes.has(pendingRec.code)) {
+        scans.push({
+          code: pendingRec.code,
+          weight: pendingRec.weight,
+          parcel: pPrefix,
+          line: pendingRec.line,
+          palmNumber: pendingRec.palmNumber,
+          worker: pendingRec.worker || 'عامل',
+          timestamp: pendingRec.timestamp
+        });
+      }
+    });
+
     scans.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     const updatedData = {
       parcels: mergedParcels,
       scans: scans.slice(0, 50),
       lastScanned: scans[0]
         ? (mergedParcels[scans[0].parcel]?.records.find(r => r.code === scans[0].code) || localData.lastScanned)
-        : localData.lastScanned
+        : localData.lastScanned,
+      pendingQueue: localData.pendingQueue || []
     };
 
     saveData(updatedData);
@@ -723,7 +816,7 @@ applyRolePermissions();
 applyLanguageUI();
 refreshDashboard();
 restoreLastScanned();
-syncFromSupabase();
+flushPendingQueue(true).then(() => syncFromSupabase());
 handlePendingPalmAfterAuth();
 }
 
@@ -748,7 +841,7 @@ const activeBtn = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
 if (activeBtn) activeBtn.classList.add('active');
 if (tab === 'dashboard') {
   refreshDashboard();
-  syncFromSupabase();
+  flushPendingQueue(true).then(() => syncFromSupabase());
 }
 if (tab !== 'scan') stopScanner();
 }
@@ -922,7 +1015,7 @@ const w = (
 document.getElementById('estimatedWeight').textContent = w.toFixed(1) + ' ' + t('kgUnit');
 }
 
-// ===== SAVE PALM RECORD =====
+// ===== SAVE PALM RECORD (OFFLINE FIRST + AUTO SYNC ON ONLINE) =====
 async function savePalmRecord() {
 if (!currentPalmCode) return;
 const data = getData();
@@ -984,16 +1077,32 @@ if (data.scans.length > 50) data.scans = data.scans.slice(0, 50);
 data.lastScanned = record;
 
 saveData(data);
+enqueuePendingRecord(record);
 updateLastScanned(record);
 document.getElementById('palmFormCard').style.display = 'none';
 currentPalmCode = '';
 
+if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  const qLen = getData().pendingQueue.length;
+  showToast(
+    currentLang === 'fr'
+      ? `📴 Hors ligne : enregistré (${qLen} en attente de réseau)`
+      : `📴 بلا كونيكسيون: تم الحفظ محلياً (${qLen} في الانتظار حتى ترجع الأنترنيت)`
+  );
+  return;
+}
+
 try {
-  await upsertPalmToSupabase(record);
+  await flushPendingQueue(false);
   await syncFromSupabase();
   showToast(currentLang === 'fr' ? '✅ Enregistré dans Supabase' : '✅ تم حفظ السجل في Supabase');
 } catch (err) {
-  showToast(currentLang === 'fr' ? '⚠️ Enregistré localement' : '⚠️ تم الحفظ محلياً');
+  const qLen = getData().pendingQueue.length;
+  showToast(
+    currentLang === 'fr'
+      ? `📴 Enregistré localement (${qLen} en attente)`
+      : `📴 تم الحفظ محلياً (${qLen} سجل في الانتظار حتى تتوفر الكونيكسيون)`
+  );
 }
 }
 
@@ -1175,6 +1284,9 @@ const data = getData();
 const parcels = data.parcels;
 populateParcelFilterOptions(parcels);
 
+const pendingCount = (data.pendingQueue || []).length;
+const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
+
 const searchQ = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
 const parcelFilter = document.getElementById('filterParcel')?.value || 'ALL';
 const varietyFilter = document.getElementById('filterVariety')?.value || 'ALL';
@@ -1259,12 +1371,22 @@ const farmTonage = kgToTonage(totalKg);
 const farmCompletionPct = totalFarmCapacity > 0 ? ((totalScannedPalms / totalFarmCapacity) * 100).toFixed(1) : '0.0';
 const unscannedPalms = Math.max(0, totalFarmCapacity - totalScannedPalms);
 
+const netStatusLabel = isOnline
+  ? (currentLang === 'fr' ? 'En ligne' : 'متصل بالأنترنيت')
+  : (currentLang === 'fr' ? 'Hors ligne' : 'بلا كونيكسيون');
+
+const pendingPillText = pendingCount > 0
+  ? (currentLang === 'fr' ? `En attente : ${pendingCount}` : `في الانتظار للمزامنة: ${pendingCount}`)
+  : (currentLang === 'fr' ? 'Synchronisé' : 'كلشي مزامن');
+
 document.getElementById('farmTonageBanner').innerHTML = `
   <div>
     <div class="farm-tonage-sub">${currentLang === 'fr' ? `Tonnage total • Capacité ${totalFarmCapacity} (${sortedParcelNames.length} parcelles)` : `إجمالي طوناج الضيعة • سعة ${totalFarmCapacity} نخلة (${sortedParcelNames.length} قطع)`}</div>
     <div class="farm-tonage-main">${farmTonage} ${t('tonUnit')} <span style="font-size:15px;font-weight:600">(${totalKg.toFixed(1)} ${t('kgUnit')})</span></div>
   </div>
   <div class="farm-tonage-pills">
+    <span class="tonage-pill">${netStatusLabel}</span>
+    <span class="tonage-pill">${pendingPillText}</span>
     <span class="tonage-pill">${currentLang === 'fr' ? 'Avancement' : 'نسبة المسح'}: ${farmCompletionPct}%</span>
     <span class="tonage-pill">${t('lblLegendScanned')}: ${totalScannedPalms}</span>
     <span class="tonage-pill">${t('lblLegendUnscanned')}: ${unscannedPalms}</span>
@@ -1288,9 +1410,9 @@ document.getElementById('statsGrid').innerHTML = `
   <div class="stat-label">${currentLang === 'fr' ? 'Total régimes' : 'مجموع العراجين'}</div>
 </div>
 <div class="stat-card">
-  <div class="stat-value">${unscannedPalms}</div>
-  <div class="stat-sub">${t('lblLegendUnscanned')}</div>
-  <div class="stat-label">${currentLang === 'fr' ? 'Restants' : 'نخيل متبقية للمسح'}</div>
+  <div class="stat-value">${pendingCount}</div>
+  <div class="stat-sub">${netStatusLabel}</div>
+  <div class="stat-label">${currentLang === 'fr' ? 'En attente sync' : 'سجلات في انتظار الكونيكسيون'}</div>
 </div>
 `;
 
@@ -1421,11 +1543,13 @@ if (s.parcel) locParts.push(s.parcel);
 if (s.line) locParts.push(s.line);
 if (s.palmNumber) locParts.push(`#${s.palmNumber}`);
 const locLabel = locParts.length ? ` (${locParts.join(' • ')})` : '';
+const isQueued = (data.pendingQueue || []).some(q => q.code === s.code);
+const qBadge = isQueued ? ` <span style="font-size:11px;color:#b45309">(${currentLang === 'fr' ? 'en attente' : 'في الانتظار'})</span>` : '';
 scansHtml += `
 <div class="scan-item">
 <div class="scan-item-info">
 <span class="scan-item-code">${s.code}</span>
-<span style="font-size:11px;color:var(--text-light)">${locLabel}</span>
+<span style="font-size:11px;color:var(--text-light)">${locLabel}${qBadge}</span>
 <span class="scan-item-worker">${s.worker}</span>
 </div>
 <div style="text-align:left">
@@ -1897,6 +2021,20 @@ toast.textContent = msg;
 toast.classList.add('show');
 setTimeout(() => toast.classList.remove('show'), 2500);
 }
+
+// ===== AUTO SYNC WHEN CONNECTION RETURNS =====
+window.addEventListener('online', () => {
+  if (!currentUser) return;
+  flushPendingQueue(true).then(() => syncFromSupabase());
+});
+
+window.addEventListener('offline', () => {
+  if (!currentUser) return;
+  showToast(currentLang === 'fr' ? '📴 Mode hors ligne activé' : '📴 أنت الآن بلا كونيكسيون — السجلات ستُحفظ محلياً وتُزامَن عند عودة الأنترنيت');
+  if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
+    refreshDashboard();
+  }
+});
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
