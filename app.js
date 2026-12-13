@@ -355,7 +355,6 @@ function toggleLanguage() {
   currentLang = currentLang === 'ar' ? 'fr' : 'ar';
   localStorage.setItem('farmup_lang', currentLang);
   applyLanguageUI();
-  showToast(currentLang === 'fr' ? '🌐 Français activé' : '🌐 تم التفعيل: العربية');
 }
 
 // ===== DATA & STATE =====
@@ -610,7 +609,7 @@ async function upsertPalmToSupabase(record) {
   return await res.json();
 }
 
-async function flushPendingQueue(notifyOnSuccess = false) {
+async function flushPendingQueue() {
   if (isFlushingQueue) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
@@ -634,13 +633,6 @@ async function flushPendingQueue(notifyOnSuccess = false) {
 
     if (syncedCount > 0) {
       await syncFromSupabase();
-      if (notifyOnSuccess) {
-        showToast(
-          currentLang === 'fr'
-            ? `✅ ${syncedCount} fiche(s) synchronisée(s) avec Supabase`
-            : `✅ تمت مزامنة ${syncedCount} سجل مع Supabase وظهر في لوحة التحكم`
-        );
-      }
     }
   } finally {
     isFlushingQueue = false;
@@ -726,7 +718,6 @@ async function syncFromSupabase() {
       });
     });
 
-    // Keep offline-saved records that have not yet reached Supabase
     (localData.pendingQueue || []).forEach(pendingRec => {
       const pPrefix = pendingRec.parcel || parseCodeParts(pendingRec.code).parcel || 'P1';
       if (!mergedParcels[pPrefix]) {
@@ -816,7 +807,7 @@ applyRolePermissions();
 applyLanguageUI();
 refreshDashboard();
 restoreLastScanned();
-flushPendingQueue(true).then(() => syncFromSupabase());
+flushPendingQueue().then(() => syncFromSupabase());
 handlePendingPalmAfterAuth();
 }
 
@@ -831,7 +822,6 @@ showApp();
 // ===== TABS =====
 function switchTab(tab) {
 if (tab === 'qrgen' && !isAdmin()) {
-  showToast(currentLang === 'fr' ? '⚠️ Réservé à l’admin' : '⚠️ توليد QR متاح للمسؤول فقط');
   tab = 'scan';
 }
 document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -841,7 +831,7 @@ const activeBtn = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
 if (activeBtn) activeBtn.classList.add('active');
 if (tab === 'dashboard') {
   refreshDashboard();
-  flushPendingQueue(true).then(() => syncFromSupabase());
+  flushPendingQueue().then(() => syncFromSupabase());
 }
 if (tab !== 'scan') stopScanner();
 }
@@ -850,7 +840,6 @@ if (tab !== 'scan') stopScanner();
 function startScanner() {
 if (scannerRunning) { stopScanner(); return; }
 if (typeof Html5Qrcode === 'undefined') {
-  showToast(currentLang === 'fr' ? '⚠️ Scanner non chargé' : '⚠️ مكتبة الكاميرا غير محمّلة');
   return;
 }
 scanner = new Html5Qrcode("qr-reader");
@@ -865,9 +854,7 @@ stopScanner();
 ).then(() => {
 scannerRunning = true;
 document.getElementById('startScanBtn').textContent = t('stopScanBtn');
-}).catch(() => {
-showToast(currentLang === 'fr' ? '⚠️ Caméra indisponible - saisie manuelle' : '⚠️ تعذر تشغيل الكاميرا - تأكد من صلاحية الكاميرا أو استخدم الإدخال اليدوي');
-});
+}).catch(() => {});
 }
 
 function stopScanner() {
@@ -881,7 +868,7 @@ document.getElementById('startScanBtn').textContent = t('startScanBtn');
 
 function submitManualCode() {
 const code = document.getElementById('manualCode').value.trim();
-if (!code) { showToast(currentLang === 'fr' ? '⚠️ Entrez un code' : '⚠️ أدخل رمز النخلة'); return; }
+if (!code) return;
 processScannedCode(code);
 document.getElementById('manualCode').value = '';
 }
@@ -1015,7 +1002,7 @@ const w = (
 document.getElementById('estimatedWeight').textContent = w.toFixed(1) + ' ' + t('kgUnit');
 }
 
-// ===== SAVE PALM RECORD (OFFLINE FIRST + AUTO SYNC ON ONLINE) =====
+// ===== SAVE PALM RECORD =====
 async function savePalmRecord() {
 if (!currentPalmCode) return;
 const data = getData();
@@ -1082,27 +1069,13 @@ updateLastScanned(record);
 document.getElementById('palmFormCard').style.display = 'none';
 currentPalmCode = '';
 
-if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-  const qLen = getData().pendingQueue.length;
-  showToast(
-    currentLang === 'fr'
-      ? `📴 Hors ligne : enregistré (${qLen} en attente de réseau)`
-      : `📴 بلا كونيكسيون: تم الحفظ محلياً (${qLen} في الانتظار حتى ترجع الأنترنيت)`
-  );
-  return;
-}
+showToast('Enregistré ✓');
 
-try {
-  await flushPendingQueue(false);
-  await syncFromSupabase();
-  showToast(currentLang === 'fr' ? '✅ Enregistré dans Supabase' : '✅ تم حفظ السجل في Supabase');
-} catch (err) {
-  const qLen = getData().pendingQueue.length;
-  showToast(
-    currentLang === 'fr'
-      ? `📴 Enregistré localement (${qLen} en attente)`
-      : `📴 تم الحفظ محلياً (${qLen} سجل في الانتظار حتى تتوفر الكونيكسيون)`
-  );
+if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+  try {
+    await flushPendingQueue();
+    await syncFromSupabase();
+  } catch (err) {}
 }
 }
 
@@ -1285,7 +1258,6 @@ const parcels = data.parcels;
 populateParcelFilterOptions(parcels);
 
 const pendingCount = (data.pendingQueue || []).length;
-const isOnline = typeof navigator === 'undefined' || navigator.onLine !== false;
 
 const searchQ = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
 const parcelFilter = document.getElementById('filterParcel')?.value || 'ALL';
@@ -1371,22 +1343,12 @@ const farmTonage = kgToTonage(totalKg);
 const farmCompletionPct = totalFarmCapacity > 0 ? ((totalScannedPalms / totalFarmCapacity) * 100).toFixed(1) : '0.0';
 const unscannedPalms = Math.max(0, totalFarmCapacity - totalScannedPalms);
 
-const netStatusLabel = isOnline
-  ? (currentLang === 'fr' ? 'En ligne' : 'متصل بالأنترنيت')
-  : (currentLang === 'fr' ? 'Hors ligne' : 'بلا كونيكسيون');
-
-const pendingPillText = pendingCount > 0
-  ? (currentLang === 'fr' ? `En attente : ${pendingCount}` : `في الانتظار للمزامنة: ${pendingCount}`)
-  : (currentLang === 'fr' ? 'Synchronisé' : 'كلشي مزامن');
-
 document.getElementById('farmTonageBanner').innerHTML = `
   <div>
     <div class="farm-tonage-sub">${currentLang === 'fr' ? `Tonnage total • Capacité ${totalFarmCapacity} (${sortedParcelNames.length} parcelles)` : `إجمالي طوناج الضيعة • سعة ${totalFarmCapacity} نخلة (${sortedParcelNames.length} قطع)`}</div>
     <div class="farm-tonage-main">${farmTonage} ${t('tonUnit')} <span style="font-size:15px;font-weight:600">(${totalKg.toFixed(1)} ${t('kgUnit')})</span></div>
   </div>
   <div class="farm-tonage-pills">
-    <span class="tonage-pill">${netStatusLabel}</span>
-    <span class="tonage-pill">${pendingPillText}</span>
     <span class="tonage-pill">${currentLang === 'fr' ? 'Avancement' : 'نسبة المسح'}: ${farmCompletionPct}%</span>
     <span class="tonage-pill">${t('lblLegendScanned')}: ${totalScannedPalms}</span>
     <span class="tonage-pill">${t('lblLegendUnscanned')}: ${unscannedPalms}</span>
@@ -1410,9 +1372,9 @@ document.getElementById('statsGrid').innerHTML = `
   <div class="stat-label">${currentLang === 'fr' ? 'Total régimes' : 'مجموع العراجين'}</div>
 </div>
 <div class="stat-card">
-  <div class="stat-value">${pendingCount}</div>
-  <div class="stat-sub">${netStatusLabel}</div>
-  <div class="stat-label">${currentLang === 'fr' ? 'En attente sync' : 'سجلات في انتظار الكونيكسيون'}</div>
+  <div class="stat-value">${unscannedPalms}</div>
+  <div class="stat-sub">${pendingCount > 0 ? pendingCount : '0'}</div>
+  <div class="stat-label">${currentLang === 'fr' ? 'Restants' : 'نخيل متبقية للمسح'}</div>
 </div>
 `;
 
@@ -1543,13 +1505,11 @@ if (s.parcel) locParts.push(s.parcel);
 if (s.line) locParts.push(s.line);
 if (s.palmNumber) locParts.push(`#${s.palmNumber}`);
 const locLabel = locParts.length ? ` (${locParts.join(' • ')})` : '';
-const isQueued = (data.pendingQueue || []).some(q => q.code === s.code);
-const qBadge = isQueued ? ` <span style="font-size:11px;color:#b45309">(${currentLang === 'fr' ? 'en attente' : 'في الانتظار'})</span>` : '';
 scansHtml += `
 <div class="scan-item">
 <div class="scan-item-info">
 <span class="scan-item-code">${s.code}</span>
-<span style="font-size:11px;color:var(--text-light)">${locLabel}${qBadge}</span>
+<span style="font-size:11px;color:var(--text-light)">${locLabel}</span>
 <span class="scan-item-worker">${s.worker}</span>
 </div>
 <div style="text-align:left">
@@ -1693,7 +1653,6 @@ function downloadFilteredCSV() {
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const filename = `${getExportFileBaseName(cat, parcelSel)}.csv`;
   triggerFileDownload(blob, filename);
-  showToast(`⬇️ ${filename} (${rows.length})`);
 }
 
 function buildDirectTablePDFBlob(titleLine, metaLine, tableHeaders, tableRows) {
@@ -1839,7 +1798,6 @@ function downloadFilteredPDF() {
   const blob = buildDirectTablePDFBlob(titleLine, metaLine, pdfHeaders, pdfRows);
   const filename = `${getExportFileBaseName(cat, parcelSel)}.pdf`;
   triggerFileDownload(blob, filename);
-  showToast(`📄 ${filename} (${rows.length})`);
 }
 
 // ===== SUMMARY REPORT MODAL =====
@@ -1878,12 +1836,12 @@ function openSummaryModal() {
 
 function copySummaryText() {
   const txt = document.getElementById('summaryTextarea').value;
-  navigator.clipboard.writeText(txt).then(() => showToast('📋 تم نسخ ملخص الطوناج')).catch(() => showToast('⚠️ انسخ النص يدوياً'));
+  navigator.clipboard.writeText(txt).catch(() => {});
 }
 
 // ===== ADMIN CONTROLS =====
 function showAddParcelModal() {
-if (!isAdmin()) { showToast('⚠️ متاح للمسؤول فقط'); return; }
+if (!isAdmin()) return;
 document.getElementById('addParcelModal').classList.add('show');
 const data = getData();
 const existingNums = Object.keys(data.parcels).map(k => parseInt(k.replace('P', ''))).filter(n => !isNaN(n));
@@ -1898,18 +1856,17 @@ if (!isAdmin()) return;
 const name = document.getElementById('newParcelName').value.trim().toUpperCase();
 const capacity = Math.max(1, parseInt(document.getElementById('newParcelCapacity').value, 10) || 250);
 const weight = parseFloat(document.getElementById('newParcelWeight').value) || 0;
-if (!name) { showToast('⚠️ أدخل اسم القطعة'); return; }
+if (!name) return;
 const data = getData();
-if (data.parcels[name]) { showToast('⚠️ القطعة موجودة بالفعل'); return; }
+if (data.parcels[name]) return;
 data.parcels[name] = { name, capacity, initialKg: weight, records: [] };
 saveData(data);
 closeModal('addParcelModal');
 refreshDashboard();
-showToast('✅ تم إضافة القطعة ' + name);
 }
 
 async function resetDemo() {
-if (!isAdmin()) { showToast('⚠️ متاح للمسؤول فقط'); return; }
+if (!isAdmin()) return;
 if (!confirm(currentLang === 'fr' ? 'Réinitialiser toutes les données ?' : 'هل أنت متأكد من إعادة تعيين البيانات؟ سيتم حذف جميع السجلات.')) return;
 localStorage.removeItem('farmup_data');
 try {
@@ -1920,7 +1877,6 @@ try {
 } catch (e) {}
 document.getElementById('lastScannedCard').style.display = 'none';
 refreshDashboard();
-showToast(currentLang === 'fr' ? '🔄 Réinitialisé' : '🔄 تم إعادة تعيين البيانات');
 }
 
 function copyCSV() {
@@ -1928,9 +1884,7 @@ const { rows } = getExportRows();
 const csv = buildCSVString(rows);
 
 try {
-navigator.clipboard.writeText(csv).then(() => {
-showToast(currentLang === 'fr' ? '📋 CSV copié' : '📋 تم نسخ CSV');
-}).catch(() => {
+navigator.clipboard.writeText(csv).catch(() => {
 showCSVFallback(csv);
 });
 } catch (e) {
@@ -1948,19 +1902,13 @@ const textarea = document.getElementById('csvTextarea');
 textarea.select();
 try {
 document.execCommand('copy');
-showToast(currentLang === 'fr' ? '📋 Copié' : '📋 تم النسخ');
 closeModal('csvModal');
-} catch (e) {
-showToast('⚠️ تعذر النسخ - قم بالنسخ يدوياً');
-}
+} catch (e) {}
 }
 
 // ===== QR GENERATOR (ADMIN ONLY - NO LINE) =====
 function generateQRCodes() {
-if (!isAdmin()) {
-  showToast('⚠️ توليد رموز QR متاح للمسؤول فقط');
-  return;
-}
+if (!isAdmin()) return;
 const prefix = (document.getElementById('qrPrefix').value || '').trim().toUpperCase();
 const count = parseInt(document.getElementById('qrCount').value) || 4;
 const start = parseInt(document.getElementById('qrStart').value) || 1;
@@ -1987,7 +1935,7 @@ const copyBtn = document.createElement('button');
 copyBtn.className = 'qr-copy-btn';
 copyBtn.textContent = currentLang === 'fr' ? '📋 Copier' : '📋 نسخ الرمز';
 copyBtn.onclick = () => {
-navigator.clipboard.writeText(code).then(() => showToast('📋 ' + code)).catch(() => showToast(code));
+navigator.clipboard.writeText(code).catch(() => {});
 };
 item.appendChild(copyBtn);
 grid.appendChild(item);
@@ -2017,20 +1965,20 @@ if (e.target === overlay) overlay.classList.remove('show');
 // ===== TOAST =====
 function showToast(msg) {
 const toast = document.getElementById('toast');
+if (!toast) return;
 toast.textContent = msg;
 toast.classList.add('show');
-setTimeout(() => toast.classList.remove('show'), 2500);
+setTimeout(() => toast.classList.remove('show'), 1800);
 }
 
 // ===== AUTO SYNC WHEN CONNECTION RETURNS =====
 window.addEventListener('online', () => {
   if (!currentUser) return;
-  flushPendingQueue(true).then(() => syncFromSupabase());
+  flushPendingQueue().then(() => syncFromSupabase());
 });
 
 window.addEventListener('offline', () => {
   if (!currentUser) return;
-  showToast(currentLang === 'fr' ? '📴 Mode hors ligne activé' : '📴 أنت الآن بلا كونيكسيون — السجلات ستُحفظ محلياً وتُزامَن عند عودة الأنترنيت');
   if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
     refreshDashboard();
   }
