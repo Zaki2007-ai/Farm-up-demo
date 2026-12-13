@@ -39,23 +39,8 @@ const I18N = {
     palmFormTitle: '🌴 معلومات وسجل النخلة',
     lblIdentifiantBadge: 'Identifiant / المعرّف',
     lblParcelInput: 'البارسيل (Parcel)',
-    lblLineInput: 'الخط / الليي (Ligne)',
+    lblLineInput: 'الخط / الخط (Ligne)',
     lblPalmNumInput: 'رقم النخلة',
-    box1Title: '🧹 التنقية والشبكة',
-    box1Sub: 'Nettoyage & Filet',
-    box2Title: '🌼 التلقيح',
-    box2Sub: 'Pollinisation',
-    box3Title: '🌴 الإنتاج والصنف',
-    box3Sub: 'Production & Variété (Inconnu)',
-    box4Title: '📝 الملاحظات وتساقط الثمار',
-    box4Sub: 'Notes & Chute des fruits',
-    btnBackToFourBoxes: '↩ 4 مربعات',
-    btnSaveStepRecord: '💾 Enregistrer',
-    lblQuickNotes: 'ملاحظات سريعة (Chute des fruits / أمراض):',
-    btnQuickChute: 'تساقط الثمار (Chute des fruits)',
-    btnQuickDisease: 'أمراض / آفات',
-    btnQuickWater: 'نقص السقي',
-    lblPalmNote: 'ملاحظة (Note)',
     lblVariety: 'النوع',
     lblNet: 'الشبكة / الفيلي',
     netYes: 'كاينة شبكة',
@@ -81,13 +66,13 @@ const I18N = {
     exportCardTitle: '📥 تصدير الملفات المرتبة (CSV / PDF)',
     exportCardDesc: 'اختر الفئة أو القطعة ثم حمّل ملف CSV مرتب كجدول أو ملف PDF جدول مباشرة على هاتفك.',
     lblExportCategory: 'فئة التصدير (Catégorie)',
-    catAll: 'الكل (كل النخيل المسجلة)',
+    catAll: 'الكل (Tous les palmiers)',
     catScanned: 'النخيل الممسوحة فقط',
     catUnscanned: 'النخيل غير الممسوحة فقط',
-    catPollinated: 'الملقحة فقط',
-    catUnpollinated: 'غير الملقحة فقط',
+    catPollinated: 'الملقحة فقط (Pollinisés)',
+    catUnpollinated: 'غير الملقحة فقط (Non pollinisés)',
     lblExportParcel: 'القطعة (Parcelle)',
-    parcelAll: 'كل القطع',
+    parcelAll: 'كل القطع (Toutes)',
     btnDownloadCSV: '⬇️ تحميل CSV',
     btnDownloadPDF: '📄 تحميل PDF جدول',
     btnCopyFilteredCSV: '📋 نسخ CSV',
@@ -106,9 +91,10 @@ const I18N = {
     lblLegendScanned: 'ممسوحة',
     breakdownCardTitle: '🌿 توزيع الأصناف وحالة الخدمة والعراجين',
     workersCardTitle: '👷 إنتاج العمال وتنبيهات المتابعة',
+    presenceCardTitle: '📡 حالة الاتصال وموقع العمال (En ligne / Localisation)',
     recentScansTitle: '🕐 آخر عمليات المسح',
     qrGenTitle: '🔳 مولّد رموز QR (للأدمن فقط - بدون الخط)',
-    qrGenDesc: 'يُولّد رموز QR للنخيل بدون الخط، ويُحدَّد الخط والبارسيل عند المسح وتعبئة المعلومات',
+    qrGenDesc: 'يُولّد رموز QR للنخيل بدون الخ، ويُحدَّد الليي والبارسيل عند المسح وتعبئة المعلومات',
     lblQrParcel: 'البارسيل',
     qrNoPrefix: 'بدون بارسيل (رقم النخلة فقط)',
     lblQrStart: 'رقم البداية',
@@ -156,21 +142,6 @@ const I18N = {
     lblParcelInput: 'Parcelle',
     lblLineInput: 'Ligne',
     lblPalmNumInput: 'Numéro palmier',
-    box1Title: '🧹 Nettoyage & Filet',
-    box1Sub: 'التنقية والشبكة',
-    box2Title: '🌼 Pollinisation',
-    box2Sub: 'التلقيح',
-    box3Title: '🌴 Production & Variété',
-    box3Sub: 'الإنتاج والصنف (Inconnu)',
-    box4Title: '📝 Notes & Chute des fruits',
-    box4Sub: 'الملاحظات وتساقط الثمار',
-    btnBackToFourBoxes: '↩ 4 cases',
-    btnSaveStepRecord: '💾 Enregistrer',
-    lblQuickNotes: 'Notes rapides (Chute des fruits / maladies) :',
-    btnQuickChute: 'Chute des fruits',
-    btnQuickDisease: 'Maladies / ravageurs',
-    btnQuickWater: 'Besoin d’eau',
-    lblPalmNote: 'Note',
     lblVariety: 'Variété',
     lblNet: 'Filet de protection',
     netYes: 'Avec filet',
@@ -192,13 +163,13 @@ const I18N = {
     lblRange2Sub: 'Moy. ~3.5 kg',
     lblRange3: '5 à 8 kg',
     lblRange3Sub: 'Moy. ~6.5 kg',
-    btnSaveRecord: '💾 Enregistrer tout',
+    btnSaveRecord: '💾 Enregistrer la fiche',
     exportCardTitle: '📥 Export structuré (CSV / PDF)',
     exportCardDesc: 'Choisissez la catégorie ou la parcelle puis téléchargez un CSV structuré ou un PDF tableau directement.',
     lblExportCategory: 'Catégorie',
-    catAll: 'Tous les palmiers enregistrés',
-    catScanned: 'Palmiers scannés uniquement',
-    catUnscanned: 'Palmiers non scannés uniquement',
+    catAll: 'Tous les palmiers',
+    catScanned: 'Scannés uniquement',
+    catUnscanned: 'Non scannés uniquement',
     catPollinated: 'Pollinisés uniquement',
     catUnpollinated: 'Non pollinisés uniquement',
     lblExportParcel: 'Parcelle',
@@ -221,6 +192,7 @@ const I18N = {
     lblLegendScanned: 'Scanné',
     breakdownCardTitle: '🌿 Variétés, entretien & régimes',
     workersCardTitle: '👷 Rendement ouvriers & alertes',
+    presenceCardTitle: '📡 Présence en ligne & localisation des ouvriers',
     recentScansTitle: '🕐 Derniers scans',
     qrGenTitle: '🔳 Générateur QR (Admin uniquement - sans ligne)',
     qrGenDesc: 'Génère des codes QR sans ligne ; la parcelle et la ligne sont précisées au scan',
@@ -284,24 +256,6 @@ function applyLanguageUI() {
   setText('lblParcelInput', t('lblParcelInput'));
   setText('lblLineInput', t('lblLineInput'));
   setText('lblPalmNumInput', t('lblPalmNumInput'));
-
-  setText('box1Title', t('box1Title'));
-  setText('box1Sub', t('box1Sub'));
-  setText('box2Title', t('box2Title'));
-  setText('box2Sub', t('box2Sub'));
-  setText('box3Title', t('box3Title'));
-  setText('box3Sub', t('box3Sub'));
-  setText('box4Title', t('box4Title'));
-  setText('box4Sub', t('box4Sub'));
-  setText('btnBackToFourBoxes', t('btnBackToFourBoxes'));
-  setText('btnSaveStepRecord', t('btnSaveStepRecord'));
-
-  setText('lblQuickNotes', t('lblQuickNotes'));
-  setText('btnQuickChute', t('btnQuickChute'));
-  setText('btnQuickDisease', t('btnQuickDisease'));
-  setText('btnQuickWater', t('btnQuickWater'));
-  setText('lblPalmNote', t('lblPalmNote'));
-
   setText('lblVariety', t('lblVariety'));
   setText('lblNet', t('lblNet'));
   setText('lblPollination', t('lblPollination'));
@@ -317,14 +271,6 @@ function applyLanguageUI() {
   setText('lblRange3', t('lblRange3'));
   setText('lblRange3Sub', t('lblRange3Sub'));
   setText('btnSaveRecord', t('btnSaveRecord'));
-
-  const varSel = document.getElementById('palmVariety');
-  if (varSel && varSel.options.length >= 4) {
-    varSel.options[0].text = 'مجهول';
-    varSel.options[1].text = 'بوفقوس';
-    varSel.options[2].text = 'النجدة';
-    varSel.options[3].text = currentLang === 'fr' ? 'Inconnu (غير معروف)' : 'غير معروف (Inconnu)';
-  }
 
   const netSel = document.getElementById('palmNet');
   if (netSel && netSel.options.length >= 2) {
@@ -367,7 +313,7 @@ function applyLanguageUI() {
   setText('filterCardTitle', t('filterCardTitle'));
   setPh('filterSearch', t('filterSearchPlaceholder'));
   const fVar = document.getElementById('filterVariety');
-  if (fVar && fVar.options.length >= 4) fVar.options[0].text = t('filterVarietyAll');
+  if (fVar && fVar.options.length >= 1) fVar.options[0].text = t('filterVarietyAll');
   const fScan = document.getElementById('filterScanStatus');
   if (fScan && fScan.options.length >= 3) {
     fScan.options[0].text = t('filterScanAll');
@@ -380,6 +326,7 @@ function applyLanguageUI() {
   setText('lblLegendScanned', t('lblLegendScanned'));
   setText('breakdownCardTitle', t('breakdownCardTitle'));
   setText('workersCardTitle', t('workersCardTitle'));
+  setText('presenceCardTitle', t('presenceCardTitle'));
   setText('recentScansTitle', t('recentScansTitle'));
 
   setText('qrGenTitle', t('qrGenTitle'));
@@ -402,13 +349,12 @@ function applyLanguageUI() {
   setText('csvModalDesc', t('csvModalDesc'));
   setText('btnCopyCSVModal', t('btnCopyCSVModal'));
 
-  updateFourBoxesSummary();
-
   if (currentUser) {
     document.getElementById('userBadge').textContent = currentUser.name + ' • ' + (isAdmin() ? t('roleAdmin') : t('roleWorker'));
     refreshDashboard();
     restoreLastScanned();
     renderBunchUI();
+    updateFourBoxesStatus();
   }
 }
 
@@ -416,38 +362,37 @@ function toggleLanguage() {
   currentLang = currentLang === 'ar' ? 'fr' : 'ar';
   localStorage.setItem('farmup_lang', currentLang);
   applyLanguageUI();
-  showToast(currentLang === 'fr' ? '🌐 Français activé' : '🌐 تم التفعيل: العربية');
 }
 
 // ===== DATA & STATE =====
 const USERS = [
-{ email: 'admin@farmup.ma', password: 'Admin@2026', name: 'المسؤول', role: 'admin' },
-{ email: 'khaddam1@farmup.ma', password: 'Kh1@2026', name: 'العامل 1', role: 'worker' },
-{ email: 'khaddam2@farmup.ma', password: 'Kh2@2026', name: 'العامل 2', role: 'worker' }
+  { email: 'admin@farmup.ma', password: 'Admin@2026', name: 'المسؤول', role: 'admin' },
+  { email: 'khaddam1@farmup.ma', password: 'Kh1@2026', name: 'العامل 1', role: 'worker' },
+  { email: 'khaddam2@farmup.ma', password: 'Kh2@2026', name: 'العامل 2', role: 'worker' }
 ];
 
 const RANGE_WEIGHTS = { r1_2: 1.5, r2_5: 3.5, r5_8: 6.5 };
 
 const DEFAULT_PARCELS = {
-'P1': { name: 'P1', capacity: 250, initialKg: 0, records: [] },
-'P2': { name: 'P2', capacity: 250, initialKg: 0, records: [] },
-'P3': { name: 'P3', capacity: 250, initialKg: 0, records: [] },
-'P4': { name: 'P4', capacity: 250, initialKg: 0, records: [] },
-'P5': { name: 'P5', capacity: 250, initialKg: 0, records: [] },
-'P6': { name: 'P6', capacity: 250, initialKg: 0, records: [] },
-'P7': { name: 'P7', capacity: 250, initialKg: 0, records: [] },
-'P8': { name: 'P8', capacity: 250, initialKg: 0, records: [] }
+  'P1': { name: 'P1', capacity: 250, initialKg: 0, records: [] },
+  'P2': { name: 'P2', capacity: 250, initialKg: 0, records: [] },
+  'P3': { name: 'P3', capacity: 250, initialKg: 0, records: [] },
+  'P4': { name: 'P4', capacity: 250, initialKg: 0, records: [] },
+  'P5': { name: 'P5', capacity: 250, initialKg: 0, records: [] },
+  'P6': { name: 'P6', capacity: 250, initialKg: 0, records: [] },
+  'P7': { name: 'P7', capacity: 250, initialKg: 0, records: [] },
+  'P8': { name: 'P8', capacity: 250, initialKg: 0, records: [] }
 };
 
 let currentUser = null;
 let currentPalmCode = '';
-let activeStepBox = null;
 let totalBunches = 0;
 let bunchRanges = { r1_2: 0, r2_5: 0, r5_8: 0 };
 let pollCount = 0;
-let currentCalculatedWeight = 0;
 let scanner = null;
 let scannerRunning = false;
+let isFlushingQueue = false;
+let activeStepBox = '';
 
 function isAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -531,80 +476,68 @@ function syncLocationMeta() {
   document.getElementById('palmParcelInput').value = p;
 }
 
-// ===== 4 BOXES STEP FLOW =====
+// ===== 4 BOXES WORKFLOW =====
 function backToFourBoxes() {
-  activeStepBox = null;
-  const menuEl = document.getElementById('fourBoxesMenu');
-  const panelEl = document.getElementById('stepBoxPanel');
-  if (menuEl) menuEl.style.display = 'grid';
-  if (panelEl) panelEl.style.display = 'none';
-  ['cleaning_net', 'pollination', 'production', 'notes'].forEach(k => {
-    const subPanel = document.getElementById(`stepPanel_${k}`);
-    if (subPanel) subPanel.style.display = 'none';
-  });
-  updateFourBoxesSummary();
+  activeStepBox = '';
+  document.getElementById('stepBoxPanel').style.display = 'none';
+  document.getElementById('fourBoxesMenu').style.display = 'grid';
+  updateFourBoxesStatus();
 }
 
-function openPalmStepBox(stepKey) {
-  activeStepBox = stepKey;
-  const menuEl = document.getElementById('fourBoxesMenu');
-  const panelEl = document.getElementById('stepBoxPanel');
-  if (menuEl) menuEl.style.display = 'none';
-  if (panelEl) panelEl.style.display = 'block';
+function openPalmStepBox(stepName) {
+  activeStepBox = stepName;
+  document.getElementById('fourBoxesMenu').style.display = 'none';
+  document.getElementById('stepBoxPanel').style.display = 'block';
+
+  ['cleaning_net', 'pollination', 'production', 'notes'].forEach(key => {
+    const el = document.getElementById('stepPanel_' + key);
+    if (el) el.style.display = (key === stepName) ? 'block' : 'none';
+  });
 
   const titles = {
-    cleaning_net: `${t('box1Title')} • ${t('box1Sub')}`,
-    pollination: `${t('box2Title')} • ${t('box2Sub')}`,
-    production: `${t('box3Title')} • ${t('box3Sub')}`,
-    notes: `${t('box4Title')} • ${t('box4Sub')}`
+    cleaning_net: currentLang === 'fr' ? '🧹 Nettoyage & Filet' : '🧹 التنقية والشبكة',
+    pollination: currentLang === 'fr' ? '🌼 Pollinisation' : '🌼 التلقيح',
+    production: currentLang === 'fr' ? '🌴 Production & Variété' : '🌴 الإنتاج والصنف',
+    notes: currentLang === 'fr' ? '📝 Notes & Chute des fruits' : '📝 الملاحظات وتساقط الثمار'
   };
-  const titleEl = document.getElementById('activeStepTitle');
-  if (titleEl) titleEl.textContent = titles[stepKey] || '';
-
-  ['cleaning_net', 'pollination', 'production', 'notes'].forEach(k => {
-    const subPanel = document.getElementById(`stepPanel_${k}`);
-    if (subPanel) subPanel.style.display = (k === stepKey) ? 'block' : 'none';
-  });
+  document.getElementById('activeStepTitle').textContent = titles[stepName] || '';
 }
 
 function appendQuickNote(text) {
-  const el = document.getElementById('palmNoteInput');
-  if (!el) return;
-  const cur = el.value.trim();
-  if (!cur) {
-    el.value = text;
-  } else if (!cur.includes(text)) {
-    el.value = `${cur} | ${text}`;
-  }
-  updateFourBoxesSummary();
+  const ta = document.getElementById('palmNoteInput');
+  if (!ta) return;
+  const cur = ta.value.trim();
+  ta.value = cur ? `${cur} • ${text}` : text;
+  updateFourBoxesStatus();
 }
 
-function updateFourBoxesSummary() {
-  const cleanVal = document.getElementById('palmCleaning')?.value || 'منقية';
-  const netVal = document.getElementById('palmNet')?.value || 'كاينة شبكة';
-  const pollVal = document.getElementById('palmPollination')?.value || 'ملقحة';
-  const varVal = document.getElementById('palmVariety')?.value || 'مجهول';
-  const noteVal = (document.getElementById('palmNoteInput')?.value || '').trim();
-  const dist = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
-  const bVal = Math.max(totalBunches, dist);
+function updateFourBoxesStatus() {
+  const clean = document.getElementById('palmCleaning')?.value || '-';
+  const net = document.getElementById('palmNet')?.value || '-';
+  const poll = document.getElementById('palmPollination')?.value || '-';
+  const pCount = pollCount;
+  const varName = document.getElementById('palmVariety')?.value || '-';
+  const bSum = Math.max(totalBunches, bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8);
+  const noteTxt = (document.getElementById('palmNoteInput')?.value || '').trim();
 
   const s1 = document.getElementById('box1Status');
   const s2 = document.getElementById('box2Status');
   const s3 = document.getElementById('box3Status');
   const s4 = document.getElementById('box4Status');
 
-  if (s1) s1.textContent = `${cleanVal} • ${netVal}`;
-  if (s2) s2.textContent = `${pollVal} (${pollCount})`;
-  if (s3) s3.textContent = `${varVal} • ${bVal} ${currentLang === 'fr' ? 'rég.' : 'عراجين'}`;
-  if (s4) s4.textContent = noteVal ? `✓ ${noteVal.slice(0, 26)}` : (currentLang === 'fr' ? 'Aucune note' : 'بدون ملاحظة');
+  if (s1) s1.textContent = `${clean} • ${net}`;
+  if (s2) s2.textContent = `${poll} (${pCount})`;
+  if (s3) s3.textContent = `${varName} • ${bSum} ${currentLang === 'fr' ? 'régimes' : 'عراجين'}`;
+  if (s4) s4.textContent = noteTxt ? `✓ ${noteTxt.slice(0, 24)}${noteTxt.length > 24 ? '...' : ''}` : (currentLang === 'fr' ? 'Aucune note' : 'بدون ملاحظة');
 }
 
-// ===== LOCAL STORAGE & SUPABASE SYNC =====
+// ===== LOCAL STORAGE, OFFLINE QUEUE & SUPABASE SYNC =====
 function emptyStore() {
   return {
     parcels: JSON.parse(JSON.stringify(DEFAULT_PARCELS)),
     scans: [],
-    lastScanned: null
+    lastScanned: null,
+    pendingQueue: []
   };
 }
 
@@ -625,11 +558,29 @@ function getData() {
     }
   });
   if (!Array.isArray(parsed.scans)) parsed.scans = [];
+  if (!Array.isArray(parsed.pendingQueue)) parsed.pendingQueue = [];
   return parsed;
 }
 
 function saveData(data) {
   localStorage.setItem('farmup_data', JSON.stringify(data));
+}
+
+function enqueuePendingRecord(record) {
+  const data = getData();
+  const filtered = (data.pendingQueue || []).filter(item => item.code !== record.code);
+  filtered.push({
+    ...record,
+    queuedAt: new Date().toISOString()
+  });
+  data.pendingQueue = filtered;
+  saveData(data);
+}
+
+function removeFromPendingQueue(code) {
+  const data = getData();
+  data.pendingQueue = (data.pendingQueue || []).filter(item => item.code !== code);
+  saveData(data);
 }
 
 function parseMetaFromRow(row) {
@@ -647,7 +598,7 @@ function parseMetaFromRow(row) {
     const mLine = meta.match(/LN:([^;|]+)/i);
     const mNum = meta.match(/PN:([^;|]+)/i);
     const mWorker = meta.match(/W:([^;|]+)/i);
-    const mNote = meta.match(/NOTE:([^|]+)/i);
+    const mNote = meta.match(/NT:([^|]+)/i);
 
     if (m1) r1_2 = parseInt(m1[1], 10) || 0;
     if (m2) r2_5 = parseInt(m2[1], 10) || 0;
@@ -687,11 +638,15 @@ function cleanStatusText(raw) {
 }
 
 async function upsertPalmToSupabase(record) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('OFFLINE');
+  }
+
   const parcelPrefix = record.parcel || 'P1';
   const r = record.ranges || { r1_2: 0, r2_5: 0, r5_8: 0 };
   const totalB = Number(record.totalBunches || (r.r1_2 + r.r2_5 + r.r5_8) || 0);
-  const safeNote = encodeURIComponent(String(record.note || '').trim());
-  const encodedCleaning = `${record.cleaning}|R1_2:${r.r1_2};R2_5:${r.r2_5};R5_8:${r.r5_8};LN:${record.line || ''};PN:${record.palmNumber || ''};W:${record.worker || 'عامل'};NOTE:${safeNote}`;
+  const safeNote = encodeURIComponent((record.note || '').replace(/\|/g, ' ').slice(0, 240));
+  const encodedCleaning = `${record.cleaning}|R1_2:${r.r1_2};R2_5:${r.r2_5};R5_8:${r.r5_8};LN:${record.line || ''};PN:${record.palmNumber || ''};W:${record.worker || 'عامل'};NT:${safeNote}`;
 
   const payload = {
     palm_code: record.code,
@@ -722,7 +677,41 @@ async function upsertPalmToSupabase(record) {
   return await res.json();
 }
 
+async function flushPendingQueue() {
+  if (isFlushingQueue) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const data = getData();
+  const queue = Array.isArray(data.pendingQueue) ? [...data.pendingQueue] : [];
+  if (!queue.length) return;
+
+  isFlushingQueue = true;
+  let syncedCount = 0;
+
+  try {
+    for (const item of queue) {
+      try {
+        await upsertPalmToSupabase(item);
+        removeFromPendingQueue(item.code);
+        syncedCount += 1;
+      } catch (e) {
+        break;
+      }
+    }
+
+    if (syncedCount > 0) {
+      await syncFromSupabase();
+    }
+  } finally {
+    isFlushingQueue = false;
+  }
+}
+
 async function syncFromSupabase() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/palms?select=*&order=updated_at.desc`, {
       headers: sbHeaders
@@ -744,10 +733,12 @@ async function syncFromSupabase() {
     });
 
     const scans = [];
+    const seenCodes = new Set();
 
     rows.forEach(row => {
       const code = row.palm_code;
       if (!code) return;
+      seenCodes.add(code);
       const meta = parseMetaFromRow(row);
       let parcelPrefix = (row.parcel || '').trim().toUpperCase();
       if (!parcelPrefix) {
@@ -796,13 +787,38 @@ async function syncFromSupabase() {
       });
     });
 
+    (localData.pendingQueue || []).forEach(pendingRec => {
+      const pPrefix = pendingRec.parcel || parseCodeParts(pendingRec.code).parcel || 'P1';
+      if (!mergedParcels[pPrefix]) {
+        mergedParcels[pPrefix] = { name: pPrefix, capacity: 250, initialKg: 0, records: [] };
+      }
+      const existingIdx = mergedParcels[pPrefix].records.findIndex(r => r.code === pendingRec.code);
+      if (existingIdx >= 0) {
+        mergedParcels[pPrefix].records[existingIdx] = pendingRec;
+      } else {
+        mergedParcels[pPrefix].records.push(pendingRec);
+      }
+      if (!seenCodes.has(pendingRec.code)) {
+        scans.push({
+          code: pendingRec.code,
+          weight: pendingRec.weight,
+          parcel: pPrefix,
+          line: pendingRec.line,
+          palmNumber: pendingRec.palmNumber,
+          worker: pendingRec.worker || 'عامل',
+          timestamp: pendingRec.timestamp
+        });
+      }
+    });
+
     scans.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     const updatedData = {
       parcels: mergedParcels,
       scans: scans.slice(0, 50),
       lastScanned: scans[0]
         ? (mergedParcels[scans[0].parcel]?.records.find(r => r.code === scans[0].code) || localData.lastScanned)
-        : localData.lastScanned
+        : localData.lastScanned,
+      pendingQueue: localData.pendingQueue || []
     };
 
     saveData(updatedData);
@@ -816,6 +832,169 @@ async function syncFromSupabase() {
   }
 }
 
+// ===== PRESENCE & GEOLOCATION =====
+const ONLINE_WINDOW_MS = 2 * 60 * 1000;
+let presenceTimer = null;
+let latestPresenceRows = [];
+
+function getCachedLocation() {
+  try {
+    return JSON.parse(localStorage.getItem('farmup_last_location') || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+function setCachedLocation(loc) {
+  localStorage.setItem('farmup_last_location', JSON.stringify(loc));
+}
+
+function requestCurrentPositionOnce() {
+  return new Promise((resolve) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      resolve(getCachedLocation());
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = {
+          latitude: Number(pos.coords.latitude.toFixed(6)),
+          longitude: Number(pos.coords.longitude.toFixed(6)),
+          accuracy: Math.round(pos.coords.accuracy || 0),
+          updatedAt: new Date().toISOString()
+        };
+        setCachedLocation(loc);
+        resolve(loc);
+      },
+      () => resolve(getCachedLocation()),
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+    );
+  });
+}
+
+async function pushWorkerPresence(isOnline = true) {
+  if (!currentUser) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const loc = isOnline ? await requestCurrentPositionOnce() : getCachedLocation();
+  const nowIso = new Date().toISOString();
+  const locLabel = loc
+    ? `${loc.latitude}, ${loc.longitude} (±${loc.accuracy || 0}m)`
+    : (currentLang === 'fr' ? 'Position non partagée' : 'الموقع غير متاح');
+
+  const payload = {
+    email: currentUser.email,
+    name: currentUser.name,
+    role: currentUser.role || 'worker',
+    is_online: Boolean(isOnline),
+    latitude: loc ? loc.latitude : null,
+    longitude: loc ? loc.longitude : null,
+    accuracy: loc ? loc.accuracy : null,
+    location_label: locLabel,
+    last_seen: nowIso
+  };
+
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/worker_presence?on_conflict=email`, {
+      method: 'POST',
+      headers: {
+        ...sbHeaders,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+}
+
+async function fetchAllWorkersPresence() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    renderPresenceSection(latestPresenceRows);
+    return;
+  }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/worker_presence?select=*&order=last_seen.desc`, {
+      headers: sbHeaders
+    });
+    if (!res.ok) return;
+    const rows = await res.json();
+    if (Array.isArray(rows)) {
+      latestPresenceRows = rows;
+      renderPresenceSection(rows);
+    }
+  } catch (e) {}
+}
+
+function isWorkerCurrentlyOnline(row) {
+  if (!row || !row.is_online || !row.last_seen) return false;
+  const age = Date.now() - new Date(row.last_seen).getTime();
+  return age >= 0 && age <= ONLINE_WINDOW_MS;
+}
+
+function renderPresenceSection(rows) {
+  const container = document.getElementById('presenceListSection');
+  if (!container) return;
+
+  const knownEmails = new Set((rows || []).map(r => r.email));
+  const combined = [...(rows || [])];
+  USERS.forEach(u => {
+    if (!knownEmails.has(u.email)) {
+      combined.push({
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        is_online: false,
+        latitude: null,
+        longitude: null,
+        location_label: currentLang === 'fr' ? 'Jamais connecté' : 'لم يتصل بعد',
+        last_seen: null
+      });
+    }
+  });
+
+  container.innerHTML = combined.map(r => {
+    const online = isWorkerCurrentlyOnline(r);
+    const statusBadge = online
+      ? `<span style="color:#15803d;font-weight:700">● En ligne</span>`
+      : `<span style="color:#b91c1c;font-weight:700">○ Hors ligne</span>`;
+
+    const mapsLink = (r.latitude != null && r.longitude != null)
+      ? `<a href="https://maps.google.com/?q=${r.latitude},${r.longitude}" target="_blank" rel="noopener" style="font-size:12px;color:var(--palm-green);text-decoration:underline">${r.latitude}, ${r.longitude}</a>`
+      : `<span style="font-size:12px;color:var(--text-light)">${r.location_label || '-'}</span>`;
+
+    const seenText = r.last_seen
+      ? new Date(r.last_seen).toLocaleTimeString(currentLang === 'fr' ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
+      : '-';
+
+    return `
+      <div class="mini-box">
+        <div class="mini-box-title">👷 ${r.name} • ${statusBadge}</div>
+        <div class="mini-box-sub">📍 ${mapsLink}</div>
+        <div class="mini-box-sub">${currentLang === 'fr' ? 'Dernier signal' : 'آخر تحديث'}: ${seenText}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function startPresenceLoop() {
+  stopPresenceLoop();
+  pushWorkerPresence(true).then(() => fetchAllWorkersPresence());
+  presenceTimer = setInterval(() => {
+    if (!currentUser || document.hidden) return;
+    pushWorkerPresence(true).then(() => {
+      if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
+        fetchAllWorkersPresence();
+      }
+    });
+  }, 30000);
+}
+
+function stopPresenceLoop() {
+  if (presenceTimer) {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+}
+
 // ===== AUTH & ROLE VISIBILITY =====
 function applyRolePermissions() {
   const admin = isAdmin();
@@ -825,11 +1004,7 @@ function applyRolePermissions() {
   if (!admin && qrTabContent && qrTabContent.classList.contains('active')) {
     switchTab('scan');
   }
-  const adminSec = document.getElementById('adminSection');
-  if (adminSec) adminSec.style.display = admin ? 'block' : 'none';
-
-  const exportCard = document.getElementById('exportCard');
-  if (exportCard) exportCard.style.display = admin ? 'block' : 'none';
+  document.getElementById('adminSection').style.display = admin ? 'block' : 'none';
 }
 
 function handleLogin() {
@@ -846,7 +1021,9 @@ function handleLogin() {
   }
 }
 
-function handleLogout() {
+async function handleLogout() {
+  stopPresenceLoop();
+  await pushWorkerPresence(false);
   currentUser = null;
   localStorage.removeItem('farmup_user');
   stopScanner();
@@ -864,7 +1041,8 @@ function showApp() {
   applyLanguageUI();
   refreshDashboard();
   restoreLastScanned();
-  syncFromSupabase();
+  startPresenceLoop();
+  flushPendingQueue().then(() => syncFromSupabase());
   handlePendingPalmAfterAuth();
 }
 
@@ -879,7 +1057,6 @@ function checkAuth() {
 // ===== TABS =====
 function switchTab(tab) {
   if (tab === 'qrgen' && !isAdmin()) {
-    showToast(currentLang === 'fr' ? '⚠️ Réservé à l’admin' : '⚠️ توليد QR متاح للمسؤول فقط');
     tab = 'scan';
   }
   document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -889,7 +1066,8 @@ function switchTab(tab) {
   if (activeBtn) activeBtn.classList.add('active');
   if (tab === 'dashboard') {
     refreshDashboard();
-    syncFromSupabase();
+    fetchAllWorkersPresence();
+    flushPendingQueue().then(() => syncFromSupabase());
   }
   if (tab !== 'scan') stopScanner();
 }
@@ -898,7 +1076,6 @@ function switchTab(tab) {
 function startScanner() {
   if (scannerRunning) { stopScanner(); return; }
   if (typeof Html5Qrcode === 'undefined') {
-    showToast(currentLang === 'fr' ? '⚠️ Scanner non chargé' : '⚠️ مكتبة الكاميرا غير محمّلة');
     return;
   }
   scanner = new Html5Qrcode("qr-reader");
@@ -913,9 +1090,7 @@ function startScanner() {
   ).then(() => {
     scannerRunning = true;
     document.getElementById('startScanBtn').textContent = t('stopScanBtn');
-  }).catch(() => {
-    showToast(currentLang === 'fr' ? '⚠️ Caméra indisponible - saisie manuelle' : '⚠️ تعذر تشغيل الكاميرا - تأكد من صلاحية الكاميرا أو استخدم الإدخال اليدوي');
-  });
+  }).catch(() => {});
 }
 
 function stopScanner() {
@@ -929,7 +1104,7 @@ function stopScanner() {
 
 function submitManualCode() {
   const code = document.getElementById('manualCode').value.trim();
-  if (!code) { showToast(currentLang === 'fr' ? '⚠️ Entrez un code' : '⚠️ أدخل رمز النخلة'); return; }
+  if (!code) return;
   processScannedCode(code);
   document.getElementById('manualCode').value = '';
 }
@@ -963,8 +1138,7 @@ function renderBunchUI() {
       : `الموزّع: ${distributed} من أصل ${totalBunches} عرجون`;
   }
 
-  updateWeight();
-  updateFourBoxesSummary();
+  updateFourBoxesStatus();
 }
 
 function openPalmEditor(code, fallbackParcel = 'P1', fallbackNum = '') {
@@ -1019,8 +1193,8 @@ function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
   document.getElementById('palmNumberInput').value = numVal;
   document.getElementById('currentPalmCode').textContent = code;
   document.getElementById('pollCount').textContent = String(pollCount);
-  renderBunchUI();
   backToFourBoxes();
+  renderBunchUI();
   document.getElementById('palmFormCard').style.display = 'block';
   document.getElementById('palmFormCard').scrollIntoView({ behavior: 'smooth' });
 }
@@ -1056,24 +1230,11 @@ function updateRangeCount(rangeKey, delta) {
 function updatePollCount(delta) {
   pollCount = Math.max(0, pollCount + delta);
   document.getElementById('pollCount').textContent = pollCount;
-  updateFourBoxesSummary();
-}
-
-function updateWeight() {
-  const w = (
-    bunchRanges.r1_2 * RANGE_WEIGHTS.r1_2 +
-    bunchRanges.r2_5 * RANGE_WEIGHTS.r2_5 +
-    bunchRanges.r5_8 * RANGE_WEIGHTS.r5_8
-  );
-  currentCalculatedWeight = w;
-  const estEl = document.getElementById('estimatedWeight');
-  if (estEl) {
-    estEl.textContent = w.toFixed(1) + ' ' + t('kgUnit');
-  }
+  updateFourBoxesStatus();
 }
 
 // ===== SAVE PALM RECORD =====
-async function savePalmRecord(returnToBoxes = false) {
+async function savePalmRecord() {
   if (!currentPalmCode) return;
   const data = getData();
 
@@ -1082,7 +1243,6 @@ async function savePalmRecord(returnToBoxes = false) {
   const lNum = rawLine.replace(/^L/i, '');
   const lineVal = rawLine ? (/^\d+$/.test(lNum) ? 'L' + String(parseInt(lNum, 10)).padStart(2, '0') : rawLine.toUpperCase()) : '';
   const palmNumberVal = (document.getElementById('palmNumberInput').value || '').trim();
-  const noteVal = (document.getElementById('palmNoteInput')?.value || '').trim();
 
   const distributed = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
   const effectiveBunches = Math.max(totalBunches, distributed);
@@ -1091,7 +1251,6 @@ async function savePalmRecord(returnToBoxes = false) {
     bunchRanges.r2_5 * RANGE_WEIGHTS.r2_5 +
     bunchRanges.r5_8 * RANGE_WEIGHTS.r5_8
   );
-  currentCalculatedWeight = weight;
 
   if (!data.parcels[parcelPrefix]) {
     data.parcels[parcelPrefix] = { name: parcelPrefix, capacity: 250, initialKg: 0, records: [] };
@@ -1107,7 +1266,7 @@ async function savePalmRecord(returnToBoxes = false) {
     pollination: document.getElementById('palmPollination').value,
     pollCount: pollCount,
     cleaning: document.getElementById('palmCleaning').value,
-    note: noteVal,
+    note: (document.getElementById('palmNoteInput')?.value || '').trim(),
     totalBunches: effectiveBunches,
     ranges: { ...bunchRanges },
     weight: weight,
@@ -1137,22 +1296,21 @@ async function savePalmRecord(returnToBoxes = false) {
   data.lastScanned = record;
 
   saveData(data);
+  enqueuePendingRecord(record);
   updateLastScanned(record);
-  updateFourBoxesSummary();
+  backToFourBoxes();
+  document.getElementById('palmFormCard').style.display = 'none';
+  currentPalmCode = '';
 
-  if (returnToBoxes) {
-    backToFourBoxes();
-  } else {
-    document.getElementById('palmFormCard').style.display = 'none';
-    currentPalmCode = '';
-  }
+  showToast('Enregistré ✓');
 
-  try {
-    await upsertPalmToSupabase(record);
-    await syncFromSupabase();
-    showToast(currentLang === 'fr' ? '✅ Enregistré' : '✅ تم الحفظ');
-  } catch (err) {
-    showToast(currentLang === 'fr' ? '⚠️ Enregistré localement' : '⚠️ تم الحفظ محلياً');
+  pushWorkerPresence(true).catch(() => {});
+
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    try {
+      await flushPendingQueue();
+      await syncFromSupabase();
+    } catch (err) {}
   }
 }
 
@@ -1160,7 +1318,7 @@ async function savePalmRecord(returnToBoxes = false) {
 function formatLocationMeta(r) {
   const parts = [];
   if (r.parcel) parts.push(`${currentLang === 'fr' ? 'Parcelle' : 'البارسيل'}: ${r.parcel}`);
-  if (r.line) parts.push(`${currentLang === 'fr' ? 'Ligne' : 'الخط'}: ${r.line}`);
+  if (r.line) parts.push(`${currentLang === 'fr' ? 'Ligne' : 'الليي'}: ${r.line}`);
   if (r.palmNumber) parts.push(`${currentLang === 'fr' ? 'N°' : 'النخلة'}: ${r.palmNumber}`);
   return parts.join(' • ');
 }
@@ -1171,9 +1329,8 @@ function updateLastScanned(record) {
   document.getElementById('lastScannedIdentifiant').textContent = `Identifiant / ${currentLang === 'fr' ? 'ID' : 'المعرّف'}: ${record.code}`;
   const loc = formatLocationMeta(record);
   const bCount = record.totalBunches || ((record.ranges?.r1_2 || 0) + (record.ranges?.r2_5 || 0) + (record.ranges?.r5_8 || 0));
-  const notePart = record.note ? ` • 📝 ${record.note}` : '';
   document.getElementById('lastScannedDetails').innerHTML =
-    `${loc ? loc + ' • ' : ''}${record.variety} • ${currentLang === 'fr' ? 'Régimes' : 'عراجين'}: ${bCount} • ${Number(record.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(record.weight)} ${t('tonUnit')})${notePart}`;
+    `${loc ? loc + ' • ' : ''}${record.variety} • ${currentLang === 'fr' ? 'Régimes' : 'عراجين'}: ${bCount} • ${Number(record.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(record.weight)} ${t('tonUnit')})${record.note ? ' • 📝 ' + record.note : ''}`;
 }
 
 function restoreLastScanned() {
@@ -1202,8 +1359,8 @@ function editLastScanned() {
   document.getElementById('palmPollination').value = r.pollination || 'ملقحة';
   document.getElementById('palmCleaning').value = r.cleaning || 'منقية';
   document.getElementById('palmNoteInput').value = r.note || '';
-  renderBunchUI();
   backToFourBoxes();
+  renderBunchUI();
   document.getElementById('palmFormCard').style.display = 'block';
   document.getElementById('palmFormCard').scrollIntoView({ behavior: 'smooth' });
 }
@@ -1311,8 +1468,8 @@ function inspectPalmSquare(parcelName, slotIdx) {
       <div class="detail-row"><span>${t('lblCleaning')}:</span><strong>${r.cleaning || '-'}</strong></div>
       <div class="detail-row"><span>${currentLang === 'fr' ? 'Régimes' : 'العراجين'}:</span><strong>${bCount} (1-2: ${r.ranges?.r1_2 || 0} • 2-5: ${r.ranges?.r2_5 || 0} • 5-8: ${r.ranges?.r5_8 || 0})</strong></div>
       <div class="detail-row"><span>${currentLang === 'fr' ? 'Poids / Tonnage' : 'الوزن / الطوناج'}:</span><strong>${Number(r.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(r.weight)} ${t('tonUnit')})</strong></div>
-      <div class="detail-row"><span>${t('lblPalmNote')}:</span><strong>${r.note || '-'}</strong></div>
       <div class="detail-row"><span>${currentLang === 'fr' ? 'Ouvrier' : 'العامل'}:</span><strong>${r.worker || '-'}</strong></div>
+      ${r.note ? `<div class="detail-row"><span>Note:</span><strong>${r.note}</strong></div>` : ''}
     `;
     actionsEl.innerHTML = `<button type="button" class="btn btn-sm btn-primary" onclick="closeModal('palmDetailModal');openPalmEditor('${r.code.replace(/'/g, "\\'")}','${parcelName}','${String(slot.seq).padStart(4,'0')}')">${t('btnEditLast')}</button>`;
   } else {
@@ -1337,6 +1494,8 @@ function refreshDashboard() {
   const data = getData();
   const parcels = data.parcels;
   populateParcelFilterOptions(parcels);
+
+  const pendingCount = (data.pendingQueue || []).length;
 
   const searchQ = (document.getElementById('filterSearch')?.value || '').trim().toLowerCase();
   const parcelFilter = document.getElementById('filterParcel')?.value || 'ALL';
@@ -1439,26 +1598,26 @@ function refreshDashboard() {
   `;
 
   document.getElementById('statsGrid').innerHTML = `
-  <div class="stat-card">
-    <div class="stat-value">${farmTonage} ${t('tonUnit')}</div>
-    <div class="stat-sub">${totalKg.toFixed(1)} ${t('kgUnit')}</div>
-    <div class="stat-label">${currentLang === 'fr' ? 'Tonnage total' : 'طوناج الضيعة الإجمالي'}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">${totalScannedPalms} / ${totalFarmCapacity}</div>
-    <div class="stat-sub">${farmCompletionPct}%</div>
-    <div class="stat-label">${currentLang === 'fr' ? 'Palmiers scannés' : 'النخيل الممسوحة'}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">${totalBunchesSum}</div>
-    <div class="stat-sub">${rangeTotals.r1_2 + rangeTotals.r2_5 + rangeTotals.r5_8}</div>
-    <div class="stat-label">${currentLang === 'fr' ? 'Total régimes' : 'مجموع العراجين'}</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-value">${unscannedPalms}</div>
-    <div class="stat-sub">${t('lblLegendUnscanned')}</div>
-    <div class="stat-label">${currentLang === 'fr' ? 'Restants' : 'نخيل متبقية للمسح'}</div>
-  </div>
+    <div class="stat-card">
+      <div class="stat-value">${farmTonage} ${t('tonUnit')}</div>
+      <div class="stat-sub">${totalKg.toFixed(1)} ${t('kgUnit')}</div>
+      <div class="stat-label">${currentLang === 'fr' ? 'Tonnage total' : 'طوناج الضيعة الإجمالي'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${totalScannedPalms} / ${totalFarmCapacity}</div>
+      <div class="stat-sub">${farmCompletionPct}%</div>
+      <div class="stat-label">${currentLang === 'fr' ? 'Palmiers scannés' : 'النخيل الممسوحة'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${totalBunchesSum}</div>
+      <div class="stat-sub">${rangeTotals.r1_2 + rangeTotals.r2_5 + rangeTotals.r5_8}</div>
+      <div class="stat-label">${currentLang === 'fr' ? 'Total régimes' : 'مجموع العراجين'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">${unscannedPalms}</div>
+      <div class="stat-sub">${pendingCount > 0 ? pendingCount : '0'}</div>
+      <div class="stat-label">${currentLang === 'fr' ? 'Restants' : 'نخيل متبقية للمسح'}</div>
+    </div>
   `;
 
   document.getElementById('gridCapacityNote').textContent = currentLang === 'fr'
@@ -1544,7 +1703,7 @@ function refreshDashboard() {
         <div class="mini-box-sub">${varietyStats['النجدة'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['النجدة'].palms}</div>
       </div>
       <div class="mini-box">
-        <div class="mini-box-title">🌴 Inconnu / غير معروف</div>
+        <div class="mini-box-title">🌴 غير معروف (Inconnu)</div>
         <div class="mini-box-val">${kgToTonage(varietyStats['غير معروف'].kg)} ${t('tonUnit')}</div>
         <div class="mini-box-sub">${varietyStats['غير معروف'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['غير معروف'].palms}</div>
       </div>
@@ -1585,6 +1744,8 @@ function refreshDashboard() {
     ${alertsHtml}
   `;
 
+  renderPresenceSection(latestPresenceRows);
+
   let scansHtml = '';
   data.scans.slice(0, 15).forEach(s => {
     const time = new Date(s.timestamp).toLocaleString(currentLang === 'fr' ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
@@ -1609,64 +1770,52 @@ function refreshDashboard() {
   document.getElementById('recentScans').innerHTML = scansHtml || `<p style="text-align:center;color:var(--text-light);padding:20px">${currentLang === 'fr' ? 'Aucun scan' : 'لا توجد عمليات مسح'}</p>`;
 }
 
-// ===== STRUCTURED EXPORT (ADMIN ONLY - CLEAN CSV & PDF) =====
+// ===== STRUCTURED EXPORT (FILTERED CSV & PDF TABLE DOWNLOAD) =====
 function getExportRows() {
   const data = getData();
   const cat = document.getElementById('exportCategory')?.value || 'ALL';
   const parcelSel = document.getElementById('exportParcel')?.value || 'ALL';
   const rows = [];
 
-  const sortedParcelNames = Object.keys(data.parcels || {}).sort((a, b) =>
-    a.localeCompare(b, undefined, { numeric: true })
-  );
-
-  if (cat === 'UNSCANNED') {
-    sortedParcelNames.forEach(pName => {
-      if (parcelSel !== 'ALL' && pName !== parcelSel) return;
-      const pObj = data.parcels[pName];
-      const slots = buildParcelSlots(pObj);
-
-      slots.forEach(slot => {
-        if (slot.scanned) return;
+  Object.values(data.parcels || {}).forEach(p => {
+    const slots = buildParcelSlots(p);
+    if (cat === 'UNSCANNED') {
+      slots.filter(s => !s.scanned).forEach(s => {
+        if (parcelSel !== 'ALL' && p.name !== parcelSel) return;
         rows.push({
-          identifiant: slot.code,
-          parcel: pName,
+          identifiant: s.code,
+          parcel: p.name,
           line: '',
-          num: String(slot.seq).padStart(4, '0'),
-          statusScan: currentLang === 'fr' ? 'Non scanné' : 'غير ممسوحة',
+          num: String(s.seq).padStart(4, '0'),
+          status: 'Non scanné',
           variety: '',
           net: '',
           pollination: '',
-          pollCount: '',
+          pollCount: 0,
           cleaning: '',
-          totalBunches: '',
-          r1_2: '',
-          r2_5: '',
-          r5_8: '',
+          totalBunches: 0,
+          r1_2: 0,
+          r2_5: 0,
+          r5_8: 0,
           weight: '0.0',
           tonage: '0.00',
-          note: '',
           worker: '',
+          note: '',
           date: ''
         });
       });
-    });
-
-    return { rows, cat, parcelSel };
-  }
-
-  sortedParcelNames.forEach(pName => {
-    if (parcelSel !== 'ALL' && pName !== parcelSel) return;
-    const p = data.parcels[pName];
+      return;
+    }
 
     (p.records || []).forEach(r => {
       const parsed = parseCodeParts(r.code || '');
-      const parcelVal = r.parcel || parsed.parcel || pName;
+      const parcelVal = r.parcel || parsed.parcel || '';
       const lineVal = r.line || parsed.line || '';
       const numVal = r.palmNumber || parsed.palmNumber || '';
-      const identifiantVal = r.code || (numVal ? `${parcelVal}-${String(numVal).padStart(4, '0')}` : '');
+      const identifiantVal = r.code || (numVal ? `#${String(numVal).padStart(4, '0')}` : '');
       const isUnpollinated = r.pollination === 'غير ملقحة';
 
+      if (parcelSel !== 'ALL' && parcelVal !== parcelSel) return;
       if (cat === 'POLLINATED' && isUnpollinated) return;
       if (cat === 'UNPOLLINATED' && !isUnpollinated) return;
 
@@ -1679,7 +1828,7 @@ function getExportRows() {
         parcel: parcelVal,
         line: lineVal,
         num: numVal,
-        statusScan: currentLang === 'fr' ? 'Scanné' : 'ممسوحة',
+        status: 'Scanné',
         variety: r.variety || '',
         net: r.net || '',
         pollination: r.pollination || '',
@@ -1691,8 +1840,8 @@ function getExportRows() {
         r5_8: ranges.r5_8 || 0,
         weight: Number(r.weight || 0).toFixed(1),
         tonage: kgToTonage(r.weight || 0),
-        note: r.note || '',
         worker: r.worker || '',
+        note: r.note || '',
         date: dateStr
       });
     });
@@ -1714,37 +1863,37 @@ function buildCSVString(rows) {
     'Identifiant',
     'Parcelle',
     'Ligne',
-    'Numero',
-    'Statut_Scan',
-    'Variete',
-    'Filet',
-    'Pollinisation',
-    'Nb_Pollinisation',
-    'Nettoyage',
-    'Total_Regimes',
-    'Regimes_1_2kg',
-    'Regimes_2_5kg',
-    'Regimes_5_8kg',
-    'Poids_kg',
-    'Tonnage_t',
+    'Numéro',
+    'Statut',
+    'Variété',
+    'الشبكة',
+    'التلقيح',
+    'عدد التلقيح',
+    'التنقية',
+    'مجموع العراجين',
+    '1-2 كغ',
+    '2-5 كغ',
+    '5-8 كغ',
+    'الوزن (كغ)',
+    'الطوناج (طن)',
+    'العامل',
     'Note',
-    'Ouvrier',
-    'Date'
+    'التاريخ'
   ];
 
   const escapeCell = (val) => {
-    const s = String(val ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '""');
+    const s = String(val ?? '').replace(/"/g, '""');
     return `"${s}"`;
   };
 
-  const lines = [
-    headers.map(escapeCell).join(','),
-    ...rows.map(r => [
+  let csv = '\uFEFF' + headers.map(escapeCell).join(';') + '\n';
+  rows.forEach(r => {
+    csv += [
       r.identifiant,
       r.parcel,
       r.line,
       r.num,
-      r.statusScan,
+      r.status,
       r.variety,
       r.net,
       r.pollination,
@@ -1756,13 +1905,12 @@ function buildCSVString(rows) {
       r.r5_8,
       r.weight,
       r.tonage,
-      r.note,
       r.worker,
+      r.note,
       r.date
-    ].map(escapeCell).join(','))
-  ];
-
-  return '\uFEFF' + lines.join('\r\n');
+    ].map(escapeCell).join(';') + '\n';
+  });
+  return csv;
 }
 
 function triggerFileDownload(blob, filename) {
@@ -1777,30 +1925,18 @@ function triggerFileDownload(blob, filename) {
 }
 
 function getExportFileBaseName(cat, parcelSel) {
-  const slugMap = {
-    ALL: 'tous_palmiers',
-    SCANNED: 'palmiers_scannes',
-    UNSCANNED: 'palmiers_non_scannes',
-    POLLINATED: 'palmiers_pollinises',
-    UNPOLLINATED: 'palmiers_non_pollinises'
-  };
-  const catSlug = slugMap[cat] || 'tous_palmiers';
+  const catSlug = cat.toLowerCase();
   const pSlug = parcelSel === 'ALL' ? 'toutes_parcelles' : parcelSel.toLowerCase();
   const stamp = new Date().toISOString().slice(0, 10);
   return `farmup_${catSlug}_${pSlug}_${stamp}`;
 }
 
 function downloadFilteredCSV() {
-  if (!isAdmin()) {
-    showToast(currentLang === 'fr' ? '⚠️ Réservé à l’admin' : '⚠️ التصدير متاح للمسؤول فقط');
-    return;
-  }
   const { rows, cat, parcelSel } = getExportRows();
   const csv = buildCSVString(rows);
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const filename = `${getExportFileBaseName(cat, parcelSel)}.csv`;
   triggerFileDownload(blob, filename);
-  showToast(`⬇️ ${filename} (${rows.length})`);
 }
 
 function buildDirectTablePDFBlob(titleLine, metaLine, tableHeaders, tableRows) {
@@ -1924,10 +2060,6 @@ function buildDirectTablePDFBlob(titleLine, metaLine, tableHeaders, tableRows) {
 }
 
 function downloadFilteredPDF() {
-  if (!isAdmin()) {
-    showToast(currentLang === 'fr' ? '⚠️ Réservé à l’admin' : '⚠️ التصدير متاح للمسؤول فقط');
-    return;
-  }
   const { rows, cat, parcelSel } = getExportRows();
   const totalKg = rows.reduce((s, r) => s + (parseFloat(r.weight) || 0), 0);
   const totalB = rows.reduce((s, r) => s + (parseInt(r.totalBunches, 10) || 0), 0);
@@ -1950,7 +2082,6 @@ function downloadFilteredPDF() {
   const blob = buildDirectTablePDFBlob(titleLine, metaLine, pdfHeaders, pdfRows);
   const filename = `${getExportFileBaseName(cat, parcelSel)}.pdf`;
   triggerFileDownload(blob, filename);
-  showToast(`📄 ${filename} (${rows.length})`);
 }
 
 // ===== SUMMARY REPORT MODAL =====
@@ -1989,12 +2120,12 @@ function openSummaryModal() {
 
 function copySummaryText() {
   const txt = document.getElementById('summaryTextarea').value;
-  navigator.clipboard.writeText(txt).then(() => showToast('📋 تم نسخ ملخص الطوناج')).catch(() => showToast('⚠️ انسخ النص يدوياً'));
+  navigator.clipboard.writeText(txt).catch(() => {});
 }
 
 // ===== ADMIN CONTROLS =====
 function showAddParcelModal() {
-  if (!isAdmin()) { showToast('⚠️ متاح للمسؤول فقط'); return; }
+  if (!isAdmin()) return;
   document.getElementById('addParcelModal').classList.add('show');
   const data = getData();
   const existingNums = Object.keys(data.parcels).map(k => parseInt(k.replace('P', ''))).filter(n => !isNaN(n));
@@ -2009,18 +2140,17 @@ function addParcel() {
   const name = document.getElementById('newParcelName').value.trim().toUpperCase();
   const capacity = Math.max(1, parseInt(document.getElementById('newParcelCapacity').value, 10) || 250);
   const weight = parseFloat(document.getElementById('newParcelWeight').value) || 0;
-  if (!name) { showToast('⚠️ أدخل اسم القطعة'); return; }
+  if (!name) return;
   const data = getData();
-  if (data.parcels[name]) { showToast('⚠️ القطعة موجودة بالفعل'); return; }
+  if (data.parcels[name]) return;
   data.parcels[name] = { name, capacity, initialKg: weight, records: [] };
   saveData(data);
   closeModal('addParcelModal');
   refreshDashboard();
-  showToast('✅ تم إضافة القطعة ' + name);
 }
 
 async function resetDemo() {
-  if (!isAdmin()) { showToast('⚠️ متاح للمسؤول فقط'); return; }
+  if (!isAdmin()) return;
   if (!confirm(currentLang === 'fr' ? 'Réinitialiser toutes les données ?' : 'هل أنت متأكد من إعادة تعيين البيانات؟ سيتم حذف جميع السجلات.')) return;
   localStorage.removeItem('farmup_data');
   try {
@@ -2031,21 +2161,14 @@ async function resetDemo() {
   } catch (e) {}
   document.getElementById('lastScannedCard').style.display = 'none';
   refreshDashboard();
-  showToast(currentLang === 'fr' ? '🔄 Réinitialisé' : '🔄 تم إعادة تعيين البيانات');
 }
 
 function copyCSV() {
-  if (!isAdmin()) {
-    showToast(currentLang === 'fr' ? '⚠️ Réservé à l’admin' : '⚠️ التصدير متاح للمسؤول فقط');
-    return;
-  }
   const { rows } = getExportRows();
   const csv = buildCSVString(rows);
 
   try {
-    navigator.clipboard.writeText(csv).then(() => {
-      showToast(currentLang === 'fr' ? '📋 CSV copié' : '📋 تم نسخ CSV');
-    }).catch(() => {
+    navigator.clipboard.writeText(csv).catch(() => {
       showCSVFallback(csv);
     });
   } catch (e) {
@@ -2063,19 +2186,13 @@ function copyCSVText() {
   textarea.select();
   try {
     document.execCommand('copy');
-    showToast(currentLang === 'fr' ? '📋 Copié' : '📋 تم النسخ');
     closeModal('csvModal');
-  } catch (e) {
-    showToast('⚠️ تعذر النسخ - قم بالنسخ يدوياً');
-  }
+  } catch (e) {}
 }
 
 // ===== QR GENERATOR (ADMIN ONLY - NO LINE) =====
 function generateQRCodes() {
-  if (!isAdmin()) {
-    showToast('⚠️ توليد رموز QR متاح للمسؤول فقط');
-    return;
-  }
+  if (!isAdmin()) return;
   const prefix = (document.getElementById('qrPrefix').value || '').trim().toUpperCase();
   const count = parseInt(document.getElementById('qrCount').value) || 4;
   const start = parseInt(document.getElementById('qrStart').value) || 1;
@@ -2102,7 +2219,7 @@ function generateQRCodes() {
     copyBtn.className = 'qr-copy-btn';
     copyBtn.textContent = currentLang === 'fr' ? '📋 Copier' : '📋 نسخ الرمز';
     copyBtn.onclick = () => {
-      navigator.clipboard.writeText(code).then(() => showToast('📋 ' + code)).catch(() => showToast(code));
+      navigator.clipboard.writeText(code).catch(() => {});
     };
     item.appendChild(copyBtn);
     grid.appendChild(item);
@@ -2132,10 +2249,25 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
 // ===== TOAST =====
 function showToast(msg) {
   const toast = document.getElementById('toast');
+  if (!toast) return;
   toast.textContent = msg;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2500);
+  setTimeout(() => toast.classList.remove('show'), 1800);
 }
+
+// ===== AUTO SYNC WHEN CONNECTION RETURNS =====
+window.addEventListener('online', () => {
+  if (!currentUser) return;
+  pushWorkerPresence(true).catch(() => {});
+  flushPendingQueue().then(() => syncFromSupabase());
+});
+
+window.addEventListener('offline', () => {
+  if (!currentUser) return;
+  if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
+    refreshDashboard();
+  }
+});
 
 // ===== INIT =====
 document.addEventListener('DOMContentLoaded', () => {
