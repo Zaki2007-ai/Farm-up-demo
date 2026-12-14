@@ -36,6 +36,13 @@ const I18N = {
     manualPlaceholder: 'أدخل رمز النخلة (مثال: 0001 أو P1-0001)...',
     btnManualEnter: 'إدخال',
     lblQuickSim: 'مسح سريع تجريبي:',
+    lblQuickLines: 'خط سريع:',
+    lblStickyLine: 'تثبيت الخط',
+    lblRememberSession: 'تذكّر آخر صنف وشبكة في هذه الجلسة',
+    badgeFilled: 'معمّر',
+    badgeEmpty: 'فارغ',
+    scannerUnavailable: 'مكتبة الكاميرا غير متوفرة أو الاتصال غير آمن (HTTPS مطلوب).',
+    scannerPermissionError: 'تعذّر تشغيل الكاميرا. تأكد من السماح بإذن الكاميرا في المتصفح.',
     palmFormTitle: '🌴 معلومات وسجل النخلة',
     lblIdentifiantBadge: 'Identifiant / المعرّف',
     lblParcelInput: 'البارسيل (Parcel)',
@@ -116,6 +123,7 @@ const I18N = {
     lblQrStart: 'رقم البداية',
     lblQrCount: 'عدد الرموز',
     btnGenQR: '🔳 إنشاء الرموز',
+    btnPrintQR: '🖨️ طباعة الرموز',
     addParcelModalTitle: '➕ إضافة قطعة جديدة',
     lblNewParcelName: 'اسم القطعة',
     lblNewParcelCap: 'عدد نخيل القطعة',
@@ -153,6 +161,13 @@ const I18N = {
     manualPlaceholder: 'Saisir le code (ex: 0001 ou P1-0001)...',
     btnManualEnter: 'Valider',
     lblQuickSim: 'Simulation rapide :',
+    lblQuickLines: 'Ligne rapide :',
+    lblStickyLine: 'Fixer la ligne',
+    lblRememberSession: 'Mémoriser variété & filet sur cette session',
+    badgeFilled: 'Rempli',
+    badgeEmpty: 'Vide',
+    scannerUnavailable: 'Caméra indisponible ou connexion non sécurisée (HTTPS requis).',
+    scannerPermissionError: 'Impossible d’activer la caméra. Vérifiez l’autorisation caméra du navigateur.',
     palmFormTitle: '🌴 Informations & fiche du palmier',
     lblIdentifiantBadge: 'Identifiant',
     lblParcelInput: 'Parcelle',
@@ -233,6 +248,7 @@ const I18N = {
     lblQrStart: 'Numéro de début',
     lblQrCount: 'Nombre de codes',
     btnGenQR: '🔳 Générer les codes',
+    btnPrintQR: '🖨️ Imprimer QR',
     addParcelModalTitle: '➕ Ajouter une parcelle',
     lblNewParcelName: 'Nom de la parcelle',
     lblNewParcelCap: 'Capacité (palmiers)',
@@ -282,6 +298,9 @@ function applyLanguageUI() {
   setPh('manualCode', t('manualPlaceholder'));
   setText('btnManualEnter', t('btnManualEnter'));
   setText('lblQuickSim', t('lblQuickSim'));
+  setText('lblQuickLines', t('lblQuickLines'));
+  setText('lblStickyLine', t('lblStickyLine'));
+  setText('lblRememberSession', t('lblRememberSession'));
 
   setText('palmFormTitle', t('palmFormTitle'));
   setText('lblIdentifiantBadge', t('lblIdentifiantBadge'));
@@ -387,6 +406,7 @@ function applyLanguageUI() {
   setText('lblQrStart', t('lblQrStart'));
   setText('lblQrCount', t('lblQrCount'));
   setText('btnGenQR', t('btnGenQR'));
+  setText('btnPrintQR', t('btnPrintQR'));
 
   setText('addParcelModalTitle', t('addParcelModalTitle'));
   setText('lblNewParcelName', t('lblNewParcelName'));
@@ -408,6 +428,8 @@ function applyLanguageUI() {
     };
     setText('activeStepTitle', titles[activeStepBox] || '');
   }
+
+  updateSyncStatusBadge();
 
   if (currentUser) {
     document.getElementById('userBadge').textContent = currentUser.name + ' • ' + (isAdmin() ? t('roleAdmin') : t('roleWorker'));
@@ -453,6 +475,12 @@ let scanner = null;
 let scannerRunning = false;
 let isFlushingQueue = false;
 let activeStepBox = '';
+let stickyLineValue = localStorage.getItem('farmup_sticky_line') || '';
+let rememberSessionEnabled = localStorage.getItem('farmup_remember_session') === '1';
+let sessionDefaults = {
+  variety: localStorage.getItem('farmup_session_variety') || 'مجهول',
+  net: localStorage.getItem('farmup_session_net') || 'كاينة شبكة'
+};
 
 function isAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -460,6 +488,79 @@ function isAdmin() {
 
 function kgToTonage(kg) {
   return (Number(kg || 0) / 1000).toFixed(2);
+}
+
+function updateSyncStatusBadge() {
+  const badge = document.getElementById('syncStatusBadge');
+  if (!badge) return;
+  const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  let pending = 0;
+  try {
+    const raw = JSON.parse(localStorage.getItem('farmup_data') || '{}');
+    pending = Array.isArray(raw.pendingQueue) ? raw.pendingQueue.length : 0;
+  } catch (e) {}
+
+  const stateLabel = online
+    ? (currentLang === 'fr' ? 'En ligne' : 'متصل')
+    : (currentLang === 'fr' ? 'Hors ligne' : 'أوفلاين');
+  const waitLabel = currentLang === 'fr' ? `Attente: ${pending}` : `انتظار: ${pending}`;
+
+  badge.classList.toggle('offline', !online);
+  badge.textContent = `${online ? '●' : '○'} ${stateLabel} • ${waitLabel}`;
+}
+
+function setScannerStatusMsg(msg) {
+  const el = document.getElementById('scannerStatusMsg');
+  if (!el) return;
+  if (!msg) {
+    el.style.display = 'none';
+    el.textContent = '';
+    return;
+  }
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function setQuickLine(lineCode) {
+  const inp = document.getElementById('palmLineInput');
+  if (!inp) return;
+  inp.value = lineCode;
+  syncLocationMeta();
+  if (document.getElementById('stickyLineCheckbox')?.checked) {
+    stickyLineValue = inp.value;
+    localStorage.setItem('farmup_sticky_line', stickyLineValue);
+  }
+}
+
+function toggleStickyLine() {
+  const cb = document.getElementById('stickyLineCheckbox');
+  const inp = document.getElementById('palmLineInput');
+  if (!cb) return;
+  if (cb.checked) {
+    stickyLineValue = (inp?.value || '').trim();
+    localStorage.setItem('farmup_sticky_line', stickyLineValue);
+  } else {
+    stickyLineValue = '';
+    localStorage.removeItem('farmup_sticky_line');
+  }
+}
+
+function toggleRememberSession() {
+  const cb = document.getElementById('rememberSessionDefaults');
+  rememberSessionEnabled = Boolean(cb && cb.checked);
+  localStorage.setItem('farmup_remember_session', rememberSessionEnabled ? '1' : '0');
+  if (rememberSessionEnabled) {
+    const v = document.getElementById('palmVariety')?.value;
+    const n = document.getElementById('palmNet')?.value;
+    if (v) {
+      sessionDefaults.variety = v;
+      localStorage.setItem('farmup_session_variety', v);
+    }
+    if (n) {
+      sessionDefaults.net = n;
+      localStorage.setItem('farmup_session_net', n);
+    }
+  }
 }
 
 function extractPalmCodeFromInput(rawInput) {
@@ -534,6 +635,10 @@ function syncLocationMeta() {
     document.getElementById('palmLineInput').value = formattedLine;
   }
   document.getElementById('palmParcelInput').value = p;
+  if (document.getElementById('stickyLineCheckbox')?.checked) {
+    stickyLineValue = formattedLine;
+    localStorage.setItem('farmup_sticky_line', stickyLineValue);
+  }
 }
 
 // ===== 4 BOXES WORKFLOW =====
@@ -571,6 +676,13 @@ function appendQuickNote(text) {
   updateFourBoxesStatus();
 }
 
+function setBoxBadge(id, isFilled) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = isFilled ? t('badgeFilled') : t('badgeEmpty');
+  el.classList.toggle('filled', Boolean(isFilled));
+}
+
 function updateFourBoxesStatus() {
   const clean = document.getElementById('palmCleaning')?.value || '-';
   const net = document.getElementById('palmNet')?.value || '-';
@@ -589,6 +701,11 @@ function updateFourBoxesStatus() {
   if (s2) s2.textContent = `${poll} (${pCount})`;
   if (s3) s3.textContent = `${varName} • ${bSum} ${currentLang === 'fr' ? 'régimes' : 'عراجين'}`;
   if (s4) s4.textContent = noteTxt ? `✓ ${noteTxt.slice(0, 24)}${noteTxt.length > 24 ? '...' : ''}` : (currentLang === 'fr' ? 'Aucune note' : 'بدون ملاحظة');
+
+  setBoxBadge('box1Badge', clean !== 'منقية' || net !== 'كاينة شبكة');
+  setBoxBadge('box2Badge', pCount > 0 || poll === 'غير ملقحة');
+  setBoxBadge('box3Badge', bSum > 0 || varName !== 'مجهول');
+  setBoxBadge('box4Badge', noteTxt.length > 0);
 }
 
 // ===== LOCAL STORAGE, OFFLINE QUEUE & SUPABASE SYNC =====
@@ -606,6 +723,7 @@ function getData() {
   if (!d) {
     const fresh = emptyStore();
     localStorage.setItem('farmup_data', JSON.stringify(fresh));
+    updateSyncStatusBadge();
     return fresh;
   }
   const parsed = JSON.parse(d);
@@ -624,6 +742,7 @@ function getData() {
 
 function saveData(data) {
   localStorage.setItem('farmup_data', JSON.stringify(data));
+  updateSyncStatusBadge();
 }
 
 function enqueuePendingRecord(record) {
@@ -764,11 +883,13 @@ async function flushPendingQueue() {
     }
   } finally {
     isFlushingQueue = false;
+    updateSyncStatusBadge();
   }
 }
 
 async function syncFromSupabase() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    updateSyncStatusBadge();
     return false;
   }
 
@@ -888,6 +1009,7 @@ async function syncFromSupabase() {
     }
     return true;
   } catch (e) {
+    updateSyncStatusBadge();
     return false;
   }
 }
@@ -1125,12 +1247,19 @@ async function handleLogout() {
   document.getElementById('loginScreen').style.display = 'flex';
   document.getElementById('loginEmail').value = '';
   document.getElementById('loginPassword').value = '';
+  updateSyncStatusBadge();
 }
 
 function showApp() {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('mainApp').style.display = 'block';
   document.getElementById('userBadge').textContent = currentUser.name + ' • ' + (isAdmin() ? t('roleAdmin') : t('roleWorker'));
+
+  const stickyCb = document.getElementById('stickyLineCheckbox');
+  if (stickyCb) stickyCb.checked = Boolean(stickyLineValue);
+  const remCb = document.getElementById('rememberSessionDefaults');
+  if (remCb) remCb.checked = rememberSessionEnabled;
+
   applyRolePermissions();
   applyLanguageUI();
   refreshDashboard();
@@ -1171,7 +1300,9 @@ function switchTab(tab) {
 // ===== SCANNER =====
 function startScanner() {
   if (scannerRunning) { stopScanner(); return; }
+  setScannerStatusMsg('');
   if (typeof Html5Qrcode === 'undefined') {
+    setScannerStatusMsg(t('scannerUnavailable'));
     return;
   }
   scanner = new Html5Qrcode("qr-reader");
@@ -1185,8 +1316,11 @@ function startScanner() {
     () => {}
   ).then(() => {
     scannerRunning = true;
+    setScannerStatusMsg('');
     document.getElementById('startScanBtn').textContent = t('stopScanBtn');
-  }).catch(() => {});
+  }).catch(() => {
+    setScannerStatusMsg(t('scannerPermissionError'));
+  });
 }
 
 function stopScanner() {
@@ -1207,6 +1341,26 @@ function submitManualCode() {
 
 function simulateScan(code) {
   processScannedCode(code);
+}
+
+function updateBunchWarningBanner() {
+  const banner = document.getElementById('bunchWarningBanner');
+  if (!banner) return;
+  const distributed = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
+  if (distributed > totalBunches) {
+    banner.style.display = 'block';
+    banner.textContent = currentLang === 'fr'
+      ? `⚠️ Répartition (${distributed}) supérieure au total (${totalBunches}).`
+      : `⚠️ توزيع العراجين (${distributed}) أكبر من العدد الإجمالي (${totalBunches}).`;
+  } else if (totalBunches > 0 && distributed < totalBunches) {
+    banner.style.display = 'block';
+    banner.textContent = currentLang === 'fr'
+      ? `⚠️ ${totalBunches - distributed} régime(s) non réparti(s) (${distributed}/${totalBunches}).`
+      : `⚠️ كاين ${totalBunches - distributed} عرجون باقي ما توزّعش (${distributed}/${totalBunches}).`;
+  } else {
+    banner.style.display = 'none';
+    banner.textContent = '';
+  }
 }
 
 function renderBunchUI() {
@@ -1234,6 +1388,7 @@ function renderBunchUI() {
       : `الموزّع: ${distributed} من أصل ${totalBunches} عرجون`;
   }
 
+  updateBunchWarningBanner();
   updateFourBoxesStatus();
 }
 
@@ -1253,7 +1408,7 @@ function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
   pollCount = 0;
 
   let parcelVal = fallbackParcel || parsed.parcel;
-  let lineVal = parsed.line;
+  let lineVal = parsed.line || (stickyLineValue || '');
   let numVal = fallbackNum || parsed.palmNumber;
 
   const data = getData();
@@ -1277,8 +1432,8 @@ function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
     document.getElementById('palmCleaning').value = existing.cleaning || 'منقية';
     document.getElementById('palmNoteInput').value = existing.note || '';
   } else {
-    document.getElementById('palmVariety').value = 'مجهول';
-    document.getElementById('palmNet').value = 'كاينة شبكة';
+    document.getElementById('palmVariety').value = rememberSessionEnabled ? (sessionDefaults.variety || 'مجهول') : 'مجهول';
+    document.getElementById('palmNet').value = rememberSessionEnabled ? (sessionDefaults.net || 'كاينة شبكة') : 'كاينة شبكة';
     document.getElementById('palmPollination').value = 'ملقحة';
     document.getElementById('palmCleaning').value = 'منقية';
     document.getElementById('palmNoteInput').value = '';
@@ -1296,6 +1451,12 @@ function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
 }
 
 // ===== COUNTERS =====
+function resetBunchesCounts() {
+  totalBunches = 0;
+  bunchRanges = { r1_2: 0, r2_5: 0, r5_8: 0 };
+  renderBunchUI();
+}
+
 function updateTotalBunches(delta) {
   totalBunches = Math.max(0, totalBunches + delta);
   const distributed = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
@@ -1340,6 +1501,21 @@ async function savePalmRecord() {
   const lineVal = rawLine ? (/^\d+$/.test(lNum) ? 'L' + String(parseInt(lNum, 10)).padStart(2, '0') : rawLine.toUpperCase()) : '';
   const palmNumberVal = (document.getElementById('palmNumberInput').value || '').trim();
 
+  if (document.getElementById('stickyLineCheckbox')?.checked && lineVal) {
+    stickyLineValue = lineVal;
+    localStorage.setItem('farmup_sticky_line', stickyLineValue);
+  }
+
+  const chosenVariety = document.getElementById('palmVariety').value;
+  const chosenNet = document.getElementById('palmNet').value;
+
+  if (rememberSessionEnabled) {
+    sessionDefaults.variety = chosenVariety;
+    sessionDefaults.net = chosenNet;
+    localStorage.setItem('farmup_session_variety', chosenVariety);
+    localStorage.setItem('farmup_session_net', chosenNet);
+  }
+
   const distributed = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
   const effectiveBunches = Math.max(totalBunches, distributed);
   const weight = (
@@ -1357,8 +1533,8 @@ async function savePalmRecord() {
     parcel: parcelPrefix,
     line: lineVal,
     palmNumber: palmNumberVal,
-    variety: document.getElementById('palmVariety').value,
-    net: document.getElementById('palmNet').value,
+    variety: chosenVariety,
+    net: chosenNet,
     pollination: document.getElementById('palmPollination').value,
     pollCount: pollCount,
     cleaning: document.getElementById('palmCleaning').value,
@@ -1736,6 +1912,8 @@ function refreshDashboard() {
   }), 1);
 
   let parcelHtml = '';
+  let visibleSquaresCount = 0;
+
   sortedParcelNames.forEach(name => {
     if (parcelFilter !== 'ALL' && parcelFilter !== name) return;
     const p = parcels[name];
@@ -1763,7 +1941,10 @@ function refreshDashboard() {
         (statusFilter === 'SCANNED' && slot.scanned) ||
         (statusFilter === 'UNSCANNED' && !slot.scanned);
 
-      const hiddenClass = (matchesSearch && matchesVariety && matchesStatus) ? '' : ' hidden-sq';
+      const isVisible = matchesSearch && matchesVariety && matchesStatus;
+      if (isVisible) visibleSquaresCount += 1;
+
+      const hiddenClass = isVisible ? '' : ' hidden-sq';
       const stateClass = slot.scanned ? ' scanned' : '';
       const titleTip = slot.scanned
         ? `${rec.code} • ${rec.variety} • ${Number(rec.weight || 0).toFixed(1)} ${t('kgUnit')}`
@@ -1788,6 +1969,13 @@ function refreshDashboard() {
       <div class="palm-squares-grid">${squaresHtml}</div>
     </div>`;
   });
+
+  const countBadge = document.getElementById('filteredSquaresCount');
+  if (countBadge) {
+    countBadge.textContent = currentLang === 'fr'
+      ? `Résultats affichés : ${visibleSquaresCount}`
+      : `النتائج الظاهرة: ${visibleSquaresCount}`;
+  }
 
   document.getElementById('parcelList').innerHTML = parcelHtml || `<p style="text-align:center;color:var(--text-light);padding:20px">${currentLang === 'fr' ? 'Aucun résultat' : 'لا توجد قطع مطابقة للفلاتر'}</p>`;
 
@@ -2270,6 +2458,7 @@ async function resetDemo() {
     });
   } catch (e) {}
   document.getElementById('lastScannedCard').style.display = 'none';
+  updateSyncStatusBadge();
   refreshDashboard();
 }
 
@@ -2367,6 +2556,7 @@ function showToast(msg) {
 
 // ===== AUTO SYNC WHEN CONNECTION RETURNS =====
 window.addEventListener('online', () => {
+  updateSyncStatusBadge();
   if (!currentUser) return;
   if (!isAdmin()) {
     pushWorkerPresence(true).catch(() => {});
@@ -2375,6 +2565,7 @@ window.addEventListener('online', () => {
 });
 
 window.addEventListener('offline', () => {
+  updateSyncStatusBadge();
   if (!currentUser) return;
   if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
     refreshDashboard();
@@ -2385,6 +2576,7 @@ window.addEventListener('offline', () => {
 document.addEventListener('DOMContentLoaded', () => {
   capturePendingPalmFromUrl();
   applyLanguageUI();
+  updateSyncStatusBadge();
   checkAuth();
   document.getElementById('loginPassword').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
