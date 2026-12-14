@@ -12,13 +12,22 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
+  html, body {
+    overflow-x: clip;
+  }
   .login-screen {
     position: relative;
     overflow: hidden;
+    padding: 16px;
+    min-height: 100dvh;
+    box-sizing: border-box;
   }
   .login-card {
     position: relative;
     overflow: hidden;
+    width: 100%;
+    max-width: 420px;
+    box-sizing: border-box;
     animation: farmupCardSpring 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
   }
   .login-logo {
@@ -38,28 +47,72 @@
   }
   .liquid-login-wave {
     position: fixed;
-    inset: -12% -20%;
+    inset: -14% -24%;
     z-index: 999;
     pointer-events: none;
     background: linear-gradient(125deg, #2E6B3A 0%, #65A30D 52%, #A3E635 100%);
     border-radius: 38% 62% 45% 55% / 52% 38% 62% 48%;
-    transform: translateX(125%) rotate(8deg) scale(1.15);
+    transform: translateX(130%) rotate(8deg) scale(1.12);
     opacity: 0;
     transition: transform 0.72s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.25s ease;
   }
   html[dir="ltr"] .liquid-login-wave {
-    transform: translateX(-125%) rotate(-8deg) scale(1.15);
+    transform: translateX(-130%) rotate(-8deg) scale(1.12);
   }
   .liquid-login-wave.active {
     opacity: 0.96;
-    transform: translateX(0%) rotate(0deg) scale(1.15);
+    transform: translateX(0%) rotate(0deg) scale(1.12);
   }
   .liquid-login-wave.exit-left {
     opacity: 0.96;
-    transform: translateX(-130%) rotate(-8deg) scale(1.15);
+    transform: translateX(-135%) rotate(-8deg) scale(1.12);
   }
   html[dir="ltr"] .liquid-login-wave.exit-left {
-    transform: translateX(130%) rotate(8deg) scale(1.15);
+    transform: translateX(135%) rotate(8deg) scale(1.12);
+  }
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(46, 107, 58, 0.12);
+    color: var(--palm-green, #2E6B3A);
+    border: 1px solid rgba(46, 107, 58, 0.25);
+    white-space: nowrap;
+  }
+  .sync-pill.offline {
+    background: rgba(185, 28, 28, 0.12);
+    color: #b91c1c;
+    border-color: rgba(185, 28, 28, 0.28);
+  }
+  .box-state-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.08);
+    color: inherit;
+  }
+  .box-state-badge.filled {
+    background: rgba(22, 163, 74, 0.18);
+    color: #15803d;
+  }
+  .quick-step-btn {
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border, #ccc);
+    background: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text, #1f2937);
+  }
+  .quick-step-btn:active {
+    transform: scale(0.96);
   }
   @keyframes farmupCardSpring {
     0% {
@@ -73,6 +126,30 @@
     100% {
       opacity: 1;
       transform: translateY(0) scale(1);
+    }
+  }
+  @media (max-width: 480px) {
+    .login-card {
+      padding: 18px 14px;
+      border-radius: 18px;
+    }
+    .liquid-login-wave {
+      inset: -16% -30%;
+    }
+  }
+  @media print {
+    body > *:not(#tab-qrgen) {
+      display: none !important;
+    }
+    #mainApp, .content, #tab-qrgen, #tab-qrgen .card, #qrCodesGrid {
+      display: block !important;
+      visibility: visible !important;
+    }
+    #tab-qrgen .card > *:not(#qrCodesGrid) {
+      display: none !important;
+    }
+    .qr-copy-btn {
+      display: none !important;
     }
   }
 </style>
@@ -112,6 +189,7 @@
 <span class="topbar-title">FarmUp</span>
 </div>
 <div class="topbar-user">
+<span class="sync-pill" id="syncStatusBadge">● En ligne • 0</span>
 <span class="user-badge" id="userBadge"></span>
 <div class="topbar-actions">
 <button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="topLangLabel">FR</span></button>
@@ -150,6 +228,7 @@
 <div class="card-title" id="scannerCardTitle">📷 مسح رمز النخلة</div>
 </div>
 <div id="qr-reader"></div>
+<div id="scannerStatusMsg" style="display:none;font-size:12px;color:#b91c1c;background:rgba(185,28,28,0.08);padding:8px 10px;border-radius:8px;margin-bottom:10px"></div>
 <button type="button" class="btn btn-sm btn-secondary" id="startScanBtn" onclick="startScanner()" style="margin-bottom:12px;width:100%">
 📸 تشغيل الكاميرا
 </button>
@@ -192,28 +271,59 @@
 </div>
 </div>
 
+<div id="lineQuickRow" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px">
+<span style="font-size:11px;color:var(--text-light)" id="lblQuickLines">خط سريع:</span>
+<button type="button" class="quick-step-btn" onclick="setQuickLine('L01')">L01</button>
+<button type="button" class="quick-step-btn" onclick="setQuickLine('L02')">L02</button>
+<button type="button" class="quick-step-btn" onclick="setQuickLine('L03')">L03</button>
+<button type="button" class="quick-step-btn" onclick="setQuickLine('L04')">L04</button>
+<label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;margin-inline-start:auto">
+<input type="checkbox" id="stickyLineCheckbox" onchange="toggleStickyLine()">
+<span id="lblStickyLine">تثبيت الخط</span>
+</label>
+</div>
+
+<div id="rememberSessionOptions" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:rgba(46,107,58,0.06);font-size:12px">
+<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0">
+<input type="checkbox" id="rememberSessionDefaults" onchange="toggleRememberSession()">
+<span id="lblRememberSession">تذكّر آخر صنف وشبكة في هذه الجلسة</span>
+</label>
+</div>
+
 <!-- 4 المربعات الرئيسية بعد المسح -->
 <div id="fourBoxesMenu" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
 <button type="button" class="btn btn-secondary" id="boxBtnCleaningNet" onclick="openPalmStepBox('cleaning_net')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px">
 <span id="box1Title" style="font-weight:800;font-size:14px">🧹 التنقية والشبكة</span>
+<span class="box-state-badge" id="box1Badge">فارغ</span>
+</div>
 <span id="box1Sub" style="font-size:11px;opacity:0.85">Nettoyage &amp; Filet</span>
 <span id="box1Status" style="font-size:11px;margin-top:2px"></span>
 </button>
 
 <button type="button" class="btn btn-secondary" id="boxBtnPollination" onclick="openPalmStepBox('pollination')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px">
 <span id="box2Title" style="font-weight:800;font-size:14px">🌼 التلقيح</span>
+<span class="box-state-badge" id="box2Badge">فارغ</span>
+</div>
 <span id="box2Sub" style="font-size:11px;opacity:0.85">Pollinisation</span>
 <span id="box2Status" style="font-size:11px;margin-top:2px"></span>
 </button>
 
 <button type="button" class="btn btn-secondary" id="boxBtnProduction" onclick="openPalmStepBox('production')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px">
 <span id="box3Title" style="font-weight:800;font-size:14px">🌴 الإنتاج والصنف</span>
+<span class="box-state-badge" id="box3Badge">فارغ</span>
+</div>
 <span id="box3Sub" style="font-size:11px;opacity:0.85">Production &amp; Variété</span>
 <span id="box3Status" style="font-size:11px;margin-top:2px"></span>
 </button>
 
 <button type="button" class="btn btn-secondary" id="boxBtnNotes" onclick="openPalmStepBox('notes')" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;text-align:start">
+<div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px">
 <span id="box4Title" style="font-weight:800;font-size:14px">📝 الملاحظات وتساقط الثمار</span>
+<span class="box-state-badge" id="box4Badge">فارغ</span>
+</div>
 <span id="box4Sub" style="font-size:11px;opacity:0.85">Notes &amp; Chute des fruits</span>
 <span id="box4Status" style="font-size:11px;margin-top:2px"></span>
 </button>
@@ -231,7 +341,7 @@
 <div class="form-row">
 <div class="form-group" style="margin-bottom:0">
 <label id="lblCleaning">التنقية</label>
-<select id="palmCleaning">
+<select id="palmCleaning" onchange="updateFourBoxesStatus()">
 <option value="منقية">منقية</option>
 <option value="فيها أشواك">فيها أشواك</option>
 <option value="فيها ربيع">فيها ربيع</option>
@@ -239,7 +349,7 @@
 </div>
 <div class="form-group" style="margin-bottom:0">
 <label id="lblNet">الشبكة / الفيلي</label>
-<select id="palmNet">
+<select id="palmNet" onchange="updateFourBoxesStatus()">
 <option value="كاينة شبكة">كاينة شبكة</option>
 <option value="بلا شبكة">بلا شبكة</option>
 </select>
@@ -251,7 +361,7 @@
 <div id="stepPanel_pollination" style="display:none">
 <div class="form-group">
 <label id="lblPollination">التلقيح</label>
-<select id="palmPollination">
+<select id="palmPollination" onchange="updateFourBoxesStatus()">
 <option value="ملقحة">ملقحة (نعم)</option>
 <option value="غير ملقحة">غير ملقحة (لا)</option>
 </select>
@@ -270,7 +380,7 @@
 <div id="stepPanel_production" style="display:none">
 <div class="form-group">
 <label id="lblVariety">النوع</label>
-<select id="palmVariety">
+<select id="palmVariety" onchange="updateFourBoxesStatus()">
 <option value="مجهول">مجهول</option>
 <option value="بوفقوس">بوفقوس</option>
 <option value="النجدة">النجدة</option>
@@ -286,10 +396,14 @@
 <div style="font-weight:700;font-size:14px" id="lblTotalBunches">شحال من عرجون؟ (العدد الإجمالي)</div>
 <div style="font-size:11px;color:var(--text-light)" id="lblTotalBunchesSub">حدّد عدد العراجين أولاً ثم وزّعهم على مجالات الكيلوات</div>
 </div>
+<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+<button type="button" class="quick-step-btn" onclick="updateTotalBunches(5)">+5</button>
+<button type="button" class="quick-step-btn" onclick="resetBunchesCounts()">0</button>
 <div class="counter-group" style="padding:6px 10px">
 <button type="button" class="counter-btn minus" onclick="updateTotalBunches(-1)">−</button>
 <span class="count" id="totalBunchesCount">0</span>
 <button type="button" class="counter-btn plus" onclick="updateTotalBunches(1)">+</button>
+</div>
 </div>
 </div>
 
@@ -344,7 +458,7 @@
 </div>
 <div class="form-group" style="margin-bottom:0">
 <label id="lblPalmNote">ملاحظة (Note)</label>
-<textarea id="palmNoteInput" rows="3" placeholder="اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)..." style="width:100%;border-radius:10px;padding:10px;border:1px solid var(--border,#ccc);font-family:inherit"></textarea>
+<textarea id="palmNoteInput" rows="3" oninput="updateFourBoxesStatus()" placeholder="اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)..." style="width:100%;border-radius:10px;padding:10px;border:1px solid var(--border,#ccc);font-family:inherit"></textarea>
 </div>
 </div>
 
@@ -352,6 +466,8 @@
 💾 Enregistrer
 </button>
 </div>
+
+<div id="bunchWarningBanner" style="display:none;font-size:12px;font-weight:700;color:#b45309;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);padding:8px 10px;border-radius:8px;margin-top:8px"></div>
 
 <button type="button" class="btn btn-primary" id="btnSaveRecord" onclick="savePalmRecord(false)" style="margin-top:8px">
 💾 حفظ السجل الكامل
@@ -435,6 +551,7 @@
 <div class="card">
 <div class="card-header">
 <div class="card-title" id="parcelGridTitle">📦 إنتاج القطع وخريطة المربعات (رمادي = غير ممسوح ، أخضر = ممسوح)</div>
+<span class="sync-pill" id="filteredSquaresCount">النتائج الظاهرة: 0</span>
 </div>
 <div class="legend-row">
 <span class="legend-item"><span class="swatch unscanned"></span> <span id="lblLegendUnscanned">غير ممسوحة</span></span>
@@ -506,9 +623,14 @@
 <input type="number" id="qrCount" value="4" min="1" max="50" dir="ltr">
 </div>
 </div>
-<button type="button" class="btn btn-primary" id="btnGenQR" onclick="generateQRCodes()" style="margin-top:8px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+<button type="button" class="btn btn-primary" style="flex:1;min-width:160px" id="btnGenQR" onclick="generateQRCodes()">
 🔳 إنشاء الرموز
 </button>
+<button type="button" class="btn btn-secondary" style="width:auto" id="btnPrintQR" onclick="window.print()">
+🖨️ طباعة الرموز
+</button>
+</div>
 <div class="qr-codes-grid" id="qrCodesGrid"></div>
 </div>
 </div>
