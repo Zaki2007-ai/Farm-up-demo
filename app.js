@@ -984,12 +984,10 @@ function renderPresenceSection(rows) {
       : '-';
 
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px">
-        <div style="font-weight:700;font-size:13.5px">👷 ${r.name} • ${statusBadge}</div>
-        <div style="display:flex;align-items:center;gap:10px;font-size:12.5px">
-          <span>📍 ${mapsLink}</span>
-          <span style="color:var(--text-light)">${currentLang === 'fr' ? 'Dernier signal' : 'آخر تحديث'}: ${seenText}</span>
-        </div>
+      <div class="mini-box">
+        <div class="mini-box-title">👷 ${r.name} • ${statusBadge}</div>
+        <div class="mini-box-sub">📍 ${mapsLink}</div>
+        <div class="mini-box-sub">${currentLang === 'fr' ? 'Dernier signal' : 'آخر تحديث'}: ${seenText}</div>
       </div>
     `;
   }).join('');
@@ -1039,7 +1037,7 @@ function applyRolePermissions() {
     presenceCard.style.display = admin ? 'block' : 'none';
   } else {
     if (presenceTitle) presenceTitle.style.display = admin ? 'block' : 'none';
-    if (presenceList) presenceList.style.display = admin ? 'block' : 'none';
+    if (presenceList) presenceList.style.display = admin ? 'grid' : 'none';
   }
 }
 
@@ -1760,51 +1758,41 @@ function refreshDashboard() {
     `;
   }).join('');
 
-  const renderMetricRow = (iconTitle, valueText) => `
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px">
-      <div style="font-weight:700;font-size:13.5px">${iconTitle}</div>
-      <div style="font-weight:700;font-size:13px;color:var(--palm-green,#15803d);text-align:end">${valueText}</div>
-    </div>
-  `;
-
-  const serviceRowsHtml = [
-    renderMetricRow(
-      `✂️ ${t('lblCleaning')}`,
-      `${t('cleanOk')}: <strong>${cleaningStats['منقية']}</strong> • ${t('cleanThorns')}: <strong>${cleaningStats['فيها أشواك']}</strong> • ${t('cleanWeeds')}: <strong>${cleaningStats['فيها ربيع']}</strong>`
-    ),
-    renderMetricRow(
-      `🌼 ${t('lblPollination')} & ${t('lblNet')}`,
-      `${t('pollYes')}: <strong>${pollinatedCount}</strong> • ${t('pollNo')}: <strong>${unpollinatedCount}</strong> • ${t('netYes')}: <strong>${netYesCount}</strong> / ${t('netNo')}: <strong>${netNoCount}</strong>`
-    ),
-    renderMetricRow(
-      `⚖️ ${t('lblBunchesSection')}`,
-      `1-2 ${t('kgUnit')}: <strong>${rangeTotals.r1_2}</strong> • 2-5 ${t('kgUnit')}: <strong>${rangeTotals.r2_5}</strong> • 5-8 ${t('kgUnit')}: <strong>${rangeTotals.r5_8}</strong>`
-    )
-  ].join('');
-
   document.getElementById('breakdownSection').innerHTML = `
-    <div style="margin-bottom:12px">${varietyBarsHtml}</div>
-    <div>${serviceRowsHtml}</div>
+    <div style="margin-bottom:14px">${varietyBarsHtml}</div>
+    <div class="mini-grid">
+      <div class="mini-box">
+        <div class="mini-box-title">✂️ ${t('lblCleaning')}</div>
+        <div class="mini-box-sub">${t('cleanOk')}: <strong>${cleaningStats['منقية']}</strong> • ${t('cleanThorns')}: <strong>${cleaningStats['فيها أشواك']}</strong> • ${t('cleanWeeds')}: <strong>${cleaningStats['فيها ربيع']}</strong></div>
+      </div>
+      <div class="mini-box">
+        <div class="mini-box-title">🌼 ${t('lblPollination')} & ${t('lblNet')}</div>
+        <div class="mini-box-sub">${t('pollYes')}: <strong>${pollinatedCount}</strong> • ${t('pollNo')}: <strong>${unpollinatedCount}</strong> • ${t('netYes')}: <strong>${netYesCount}</strong> / ${t('netNo')}: <strong>${netNoCount}</strong></div>
+      </div>
+      <div class="mini-box">
+        <div class="mini-box-title">⚖️ ${t('lblBunchesSection')}</div>
+        <div class="mini-box-sub">1-2 ${t('kgUnit')}: <strong>${rangeTotals.r1_2}</strong> • 2-5 ${t('kgUnit')}: <strong>${rangeTotals.r2_5}</strong> • 5-8 ${t('kgUnit')}: <strong>${rangeTotals.r5_8}</strong></div>
+      </div>
+    </div>
   `;
 
   const workerEntries = Object.entries(workerStats);
   const workersHtml = workerEntries.length
     ? workerEntries.map(([wName, st]) => `
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px">
-          <div style="font-weight:700;font-size:13.5px">👷 ${wName}</div>
-          <div style="font-weight:700;font-size:13px;text-align:end">
-            ${st.palms} ${currentLang === 'fr' ? 'palmiers' : 'نخلة'} • ${st.kg.toFixed(1)} ${t('kgUnit')} (${kgToTonage(st.kg)} ${t('tonUnit')})
-          </div>
+        <div class="mini-box">
+          <div class="mini-box-title">👷 ${wName}</div>
+          <div class="mini-box-val">${st.palms}</div>
+          <div class="mini-box-sub">${st.kg.toFixed(1)} ${t('kgUnit')} (${kgToTonage(st.kg)} ${t('tonUnit')})</div>
         </div>
       `).join('')
-    : `<div style="padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px;font-size:13px;color:var(--text-light)">${currentLang === 'fr' ? 'Aucun enregistrement' : 'لا توجد سجلات عمال بعد'}</div>`;
+    : `<div class="mini-box"><div class="mini-box-sub">${currentLang === 'fr' ? 'Aucun enregistrement' : 'لا توجد سجلات عمال بعد'}</div></div>`;
 
   const alertsHtml = alerts.length
     ? `<div class="alert-list">${alerts.slice(0, 6).map(msg => `<div class="alert-pill">⚠️ ${msg}</div>`).join('')}</div>`
     : `<div class="alert-ok">✅ ${currentLang === 'fr' ? 'Aucune alerte.' : 'لا توجد تنبيهات نواقص أو عراجين غير موزعة حالياً.'}</div>`;
 
   document.getElementById('workersAndAlertsSection').innerHTML = `
-    <div style="margin-bottom:10px">${workersHtml}</div>
+    <div class="mini-grid" style="margin-bottom:12px">${workersHtml}</div>
     ${alertsHtml}
   `;
 
