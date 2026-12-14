@@ -832,7 +832,7 @@ async function syncFromSupabase() {
   }
 }
 
-// ===== PRESENCE & GEOLOCATION =====
+// ===== PRESENCE & GEOLOCATION (WORKERS ONLY -> VISIBLE TO ADMIN ONLY) =====
 const ONLINE_WINDOW_MS = 2 * 60 * 1000;
 let presenceTimer = null;
 let latestPresenceRows = [];
@@ -876,6 +876,9 @@ async function pushWorkerPresence(isOnline = true) {
   if (!currentUser) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
+  // إرسال حالة وموقع العمال فقط؛ الأدمن لا يظهر للعمال ولا يُدرج في تتبع الحضور
+  if (isAdmin()) return;
+
   const loc = isOnline ? await requestCurrentPositionOnce() : getCachedLocation();
   const nowIso = new Date().toISOString();
   const locLabel = loc
@@ -885,7 +888,7 @@ async function pushWorkerPresence(isOnline = true) {
   const payload = {
     email: currentUser.email,
     name: currentUser.name,
-    role: currentUser.role || 'worker',
+    role: 'worker',
     is_online: Boolean(isOnline),
     latitude: loc ? loc.latitude : null,
     longitude: loc ? loc.longitude : null,
@@ -907,19 +910,26 @@ async function pushWorkerPresence(isOnline = true) {
 }
 
 async function fetchAllWorkersPresence() {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    renderPresenceSection(latestPresenceRows);
+  if (!isAdmin()) {
+    renderPresenceSection([]);
     return;
   }
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    renderPresenceSection(latestPresenceRows.filter(r => r.role === 'worker'));
+    return;
+  }
+
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/worker_presence?select=*&order=last_seen.desc`, {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/worker_presence?role=eq.worker&select=*&order=last_seen.desc`, {
       headers: sbHeaders
     });
     if (!res.ok) return;
     const rows = await res.json();
     if (Array.isArray(rows)) {
-      latestPresenceRows = rows;
-      renderPresenceSection(rows);
+      const onlyWorkers = rows.filter(r => r.role === 'worker');
+      latestPresenceRows = onlyWorkers;
+      renderPresenceSection(onlyWorkers);
     }
   } catch (e) {}
 }
@@ -934,14 +944,22 @@ function renderPresenceSection(rows) {
   const container = document.getElementById('presenceListSection');
   if (!container) return;
 
-  const knownEmails = new Set((rows || []).map(r => r.email));
-  const combined = [...(rows || [])];
-  USERS.forEach(u => {
+  if (!isAdmin()) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const workersOnlyUsers = USERS.filter(u => u.role === 'worker');
+  const filteredRows = (rows || []).filter(r => r.role === 'worker');
+  const knownEmails = new Set(filteredRows.map(r => r.email));
+  const combined = [...filteredRows];
+
+  workersOnlyUsers.forEach(u => {
     if (!knownEmails.has(u.email)) {
       combined.push({
         email: u.email,
         name: u.name,
-        role: u.role,
+        role: 'worker',
         is_online: false,
         latitude: null,
         longitude: null,
@@ -977,15 +995,21 @@ function renderPresenceSection(rows) {
 
 function startPresenceLoop() {
   stopPresenceLoop();
-  pushWorkerPresence(true).then(() => fetchAllWorkersPresence());
-  presenceTimer = setInterval(() => {
-    if (!currentUser || document.hidden) return;
-    pushWorkerPresence(true).then(() => {
+  if (isAdmin()) {
+    fetchAllWorkersPresence();
+    presenceTimer = setInterval(() => {
+      if (!currentUser || document.hidden || !isAdmin()) return;
       if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
         fetchAllWorkersPresence();
       }
-    });
-  }, 30000);
+    }, 30000);
+  } else {
+    pushWorkerPresence(true);
+    presenceTimer = setInterval(() => {
+      if (!currentUser || document.hidden || isAdmin()) return;
+      pushWorkerPresence(true);
+    }, 30000);
+  }
 }
 
 function stopPresenceLoop() {
@@ -1005,6 +1029,16 @@ function applyRolePermissions() {
     switchTab('scan');
   }
   document.getElementById('adminSection').style.display = admin ? 'block' : 'none';
+
+  const presenceTitle = document.getElementById('presenceCardTitle');
+  const presenceList = document.getElementById('presenceListSection');
+  const presenceCard = presenceTitle ? presenceTitle.closest('.card') : null;
+  if (presenceCard) {
+    presenceCard.style.display = admin ? 'block' : 'none';
+  } else {
+    if (presenceTitle) presenceTitle.style.display = admin ? 'block' : 'none';
+    if (presenceList) presenceList.style.display = admin ? 'grid' : 'none';
+  }
 }
 
 function handleLogin() {
@@ -1023,7 +1057,9 @@ function handleLogin() {
 
 async function handleLogout() {
   stopPresenceLoop();
-  await pushWorkerPresence(false);
+  if (!isAdmin()) {
+    await pushWorkerPresence(false);
+  }
   currentUser = null;
   localStorage.removeItem('farmup_user');
   stopScanner();
@@ -1066,7 +1102,9 @@ function switchTab(tab) {
   if (activeBtn) activeBtn.classList.add('active');
   if (tab === 'dashboard') {
     refreshDashboard();
-    fetchAllWorkersPresence();
+    if (isAdmin()) {
+      fetchAllWorkersPresence();
+    }
     flushPendingQueue().then(() => syncFromSupabase());
   }
   if (tab !== 'scan') stopScanner();
@@ -1304,7 +1342,9 @@ async function savePalmRecord() {
 
   showToast('Enregistré ✓');
 
-  pushWorkerPresence(true).catch(() => {});
+  if (!isAdmin()) {
+    pushWorkerPresence(true).catch(() => {});
+  }
 
   if (typeof navigator === 'undefined' || navigator.onLine !== false) {
     try {
@@ -2258,7 +2298,9 @@ function showToast(msg) {
 // ===== AUTO SYNC WHEN CONNECTION RETURNS =====
 window.addEventListener('online', () => {
   if (!currentUser) return;
-  pushWorkerPresence(true).catch(() => {});
+  if (!isAdmin()) {
+    pushWorkerPresence(true).catch(() => {});
+  }
   flushPendingQueue().then(() => syncFromSupabase());
 });
 
