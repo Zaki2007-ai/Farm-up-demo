@@ -1554,6 +1554,13 @@ function refreshDashboard() {
     'غير معروف': { palms: 0, kg: 0 }
   };
 
+  const varietyBunches = {
+    'مجهول': 0,
+    'بوفقوس': 0,
+    'النجدة': 0,
+    'غير معروف': 0
+  };
+
   const cleaningStats = {
     'منقية': 0,
     'فيها أشواك': 0,
@@ -1592,6 +1599,7 @@ function refreshDashboard() {
       const vKey = varietyStats[r.variety] ? r.variety : 'غير معروف';
       varietyStats[vKey].palms += 1;
       varietyStats[vKey].kg += w;
+      varietyBunches[vKey] += b;
 
       const cKey = cleaningStats[r.cleaning] !== undefined ? r.cleaning : 'منقية';
       cleaningStats[cKey] += 1;
@@ -1725,29 +1733,33 @@ function refreshDashboard() {
 
   document.getElementById('parcelList').innerHTML = parcelHtml || `<p style="text-align:center;color:var(--text-light);padding:20px">${currentLang === 'fr' ? 'Aucun résultat' : 'لا توجد قطع مطابقة للفلاتر'}</p>`;
 
+  const totalVarietyKg = Object.values(varietyStats).reduce((acc, item) => acc + Number(item.kg || 0), 0);
+  const varietyRowsOrder = [
+    { key: 'مجهول', label: 'مجهول' },
+    { key: 'بوفقوس', label: 'بوفقوس' },
+    { key: 'النجدة', label: 'النجدة' },
+    { key: 'غير معروف', label: 'غير معروف' }
+  ];
+
+  const varietyBarsHtml = varietyRowsOrder.map(item => {
+    const st = varietyStats[item.key] || { palms: 0, kg: 0 };
+    const bCount = varietyBunches[item.key] || 0;
+    const pct = totalVarietyKg > 0 ? Math.min(100, (st.kg / totalVarietyKg) * 100) : 0;
+    const summaryInline = `${st.kg.toFixed(1)} ${t('kgUnit')} (${kgToTonage(st.kg)} ${t('tonUnit')}) • ${bCount} ${currentLang === 'fr' ? 'rég.' : 'عرجون'}`;
+
+    return `
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px">
+        <div style="min-width:95px;font-weight:700;font-size:14px">${item.label}</div>
+        <div style="flex:1;height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden">
+          <div style="width:${pct.toFixed(1)}%;height:100%;background:#16a34a;border-radius:999px;transition:width 0.3s ease"></div>
+        </div>
+        <div style="min-width:155px;text-align:end;font-weight:700;font-size:13px;white-space:nowrap">${summaryInline}</div>
+      </div>
+    `;
+  }).join('');
+
   document.getElementById('breakdownSection').innerHTML = `
-    <div class="mini-grid" style="margin-bottom:12px">
-      <div class="mini-box">
-        <div class="mini-box-title">🌴 مجهول (Mejhoul)</div>
-        <div class="mini-box-val">${kgToTonage(varietyStats['مجهول'].kg)} ${t('tonUnit')}</div>
-        <div class="mini-box-sub">${varietyStats['مجهول'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['مجهول'].palms}</div>
-      </div>
-      <div class="mini-box">
-        <div class="mini-box-title">🌴 بوفقوس (Boufeggous)</div>
-        <div class="mini-box-val">${kgToTonage(varietyStats['بوفقوس'].kg)} ${t('tonUnit')}</div>
-        <div class="mini-box-sub">${varietyStats['بوفقوس'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['بوفقوس'].palms}</div>
-      </div>
-      <div class="mini-box">
-        <div class="mini-box-title">🌴 النجدة (Najda)</div>
-        <div class="mini-box-val">${kgToTonage(varietyStats['النجدة'].kg)} ${t('tonUnit')}</div>
-        <div class="mini-box-sub">${varietyStats['النجدة'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['النجدة'].palms}</div>
-      </div>
-      <div class="mini-box">
-        <div class="mini-box-title">🌴 غير معروف (Inconnu)</div>
-        <div class="mini-box-val">${kgToTonage(varietyStats['غير معروف'].kg)} ${t('tonUnit')}</div>
-        <div class="mini-box-sub">${varietyStats['غير معروف'].kg.toFixed(1)} ${t('kgUnit')} • ${varietyStats['غير معروف'].palms}</div>
-      </div>
-    </div>
+    <div style="margin-bottom:14px">${varietyBarsHtml}</div>
     <div class="mini-grid">
       <div class="mini-box">
         <div class="mini-box-title">✂️ ${t('lblCleaning')}</div>
