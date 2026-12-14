@@ -12,8 +12,95 @@
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
+  :root {
+    --palm-green: #2E6B3A;
+    --palm-green-hover: #25572F;
+    --palm-olive: #658A3E;
+    --palm-olive-hover: #557533;
+    --soft-surface: #F7F5EE;
+    --soft-border: #DDD7C8;
+    --soft-ink: #1F2937;
+    --soft-muted: #5C645E;
+    --danger-soft: #B91C1C;
+    --danger-soft-bg: #FEF2F2;
+  }
   html, body {
     overflow-x: clip;
+  }
+  .btn,
+  button,
+  .simulate-btn,
+  .quick-step-btn {
+    border-radius: 10px;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+  }
+  .btn:active,
+  button:active,
+  .simulate-btn:active,
+  .quick-step-btn:active {
+    transform: scale(0.98);
+  }
+  .btn-primary {
+    background-color: var(--palm-green) !important;
+    border-color: var(--palm-green) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(46, 107, 58, 0.14);
+  }
+  .btn-primary:hover {
+    background-color: var(--palm-green-hover) !important;
+    border-color: var(--palm-green-hover) !important;
+  }
+  .btn-secondary {
+    background-color: var(--soft-surface) !important;
+    border: 1px solid var(--soft-border) !important;
+    color: var(--soft-ink) !important;
+  }
+  .btn-secondary:hover {
+    background-color: #EFECE2 !important;
+    border-color: #C9C1AF !important;
+  }
+  .btn-lime {
+    background-color: var(--palm-olive) !important;
+    border-color: var(--palm-olive) !important;
+    color: #FFFFFF !important;
+  }
+  .btn-lime:hover {
+    background-color: var(--palm-olive-hover) !important;
+    border-color: var(--palm-olive-hover) !important;
+  }
+  .btn-danger {
+    background-color: var(--danger-soft-bg) !important;
+    border: 1px solid rgba(185, 28, 28, 0.25) !important;
+    color: var(--danger-soft) !important;
+  }
+  .btn-danger:hover {
+    background-color: #FEE2E2 !important;
+  }
+  .lang-btn {
+    background-color: #FFFFFF !important;
+    border: 1px solid var(--soft-border) !important;
+    color: var(--palm-green) !important;
+    font-weight: 700;
+  }
+  .simulate-btn {
+    background-color: var(--soft-surface) !important;
+    border: 1px solid var(--soft-border) !important;
+    color: var(--soft-ink) !important;
+  }
+  .simulate-btn:hover {
+    background-color: #EBF2EC !important;
+    border-color: rgba(46, 107, 58, 0.35) !important;
+    color: var(--palm-green) !important;
+  }
+  .counter-btn.plus {
+    background-color: rgba(46, 107, 58, 0.14) !important;
+    color: var(--palm-green) !important;
+    border: 1px solid rgba(46, 107, 58, 0.28) !important;
+  }
+  .counter-btn.minus {
+    background-color: #F3F4F6 !important;
+    color: #374151 !important;
+    border: 1px solid #D1D5DB !important;
   }
   .login-screen {
     position: relative;
@@ -50,7 +137,7 @@
     inset: -14% -24%;
     z-index: 999;
     pointer-events: none;
-    background: linear-gradient(125deg, #2E6B3A 0%, #65A30D 52%, #A3E635 100%);
+    background: linear-gradient(125deg, #2E6B3A 0%, #557C36 55%, #84A94B 100%);
     border-radius: 38% 62% 45% 55% / 52% 38% 62% 48%;
     transform: translateX(130%) rotate(8deg) scale(1.12);
     opacity: 0;
@@ -60,11 +147,11 @@
     transform: translateX(-130%) rotate(-8deg) scale(1.12);
   }
   .liquid-login-wave.active {
-    opacity: 0.96;
+    opacity: 0.94;
     transform: translateX(0%) rotate(0deg) scale(1.12);
   }
   .liquid-login-wave.exit-left {
-    opacity: 0.96;
+    opacity: 0.94;
     transform: translateX(-135%) rotate(-8deg) scale(1.12);
   }
   html[dir="ltr"] .liquid-login-wave.exit-left {
@@ -78,15 +165,15 @@
     border-radius: 999px;
     font-size: 11px;
     font-weight: 700;
-    background: rgba(46, 107, 58, 0.12);
+    background: rgba(46, 107, 58, 0.1);
     color: var(--palm-green, #2E6B3A);
-    border: 1px solid rgba(46, 107, 58, 0.25);
+    border: 1px solid rgba(46, 107, 58, 0.22);
     white-space: nowrap;
   }
   .sync-pill.offline {
-    background: rgba(185, 28, 28, 0.12);
-    color: #b91c1c;
-    border-color: rgba(185, 28, 28, 0.28);
+    background: var(--danger-soft-bg);
+    color: var(--danger-soft);
+    border-color: rgba(185, 28, 28, 0.25);
   }
   .box-state-badge {
     display: inline-block;
@@ -94,22 +181,25 @@
     border-radius: 999px;
     font-size: 10px;
     font-weight: 700;
-    background: rgba(0, 0, 0, 0.08);
-    color: inherit;
+    background: #ECEAE2;
+    color: #4B5563;
   }
   .box-state-badge.filled {
-    background: rgba(22, 163, 74, 0.18);
-    color: #15803d;
+    background: rgba(46, 107, 58, 0.14);
+    color: var(--palm-green);
   }
   .quick-step-btn {
     padding: 4px 8px;
     border-radius: 8px;
-    border: 1px solid var(--border, #ccc);
-    background: #fff;
+    border: 1px solid var(--soft-border);
+    background: var(--soft-surface);
     font-size: 11px;
     font-weight: 700;
     cursor: pointer;
-    color: var(--text, #1f2937);
+    color: var(--soft-ink);
+  }
+  .quick-step-btn:hover {
+    background: #EFECE2;
   }
   .quick-step-btn:active {
     transform: scale(0.96);
@@ -330,7 +420,7 @@
 </div>
 
 <!-- لوحة المربع المفتوح -->
-<div id="stepBoxPanel" style="display:none;border:1px solid var(--border,#ddd);border-radius:12px;padding:12px;margin-top:10px;background:rgba(0,0,0,0.02)">
+<div id="stepBoxPanel" style="display:none;border:1px solid var(--soft-border);border-radius:12px;padding:12px;margin-top:10px;background:var(--soft-surface)">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
 <strong id="activeStepTitle" style="font-size:15px"></strong>
 <button type="button" class="btn btn-sm btn-secondary" style="width:auto" id="btnBackToFourBoxes" onclick="backToFourBoxes()">↩ 4 مربعات</button>
@@ -458,7 +548,7 @@
 </div>
 <div class="form-group" style="margin-bottom:0">
 <label id="lblPalmNote">ملاحظة (Note)</label>
-<textarea id="palmNoteInput" rows="3" oninput="updateFourBoxesStatus()" placeholder="اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)..." style="width:100%;border-radius:10px;padding:10px;border:1px solid var(--border,#ccc);font-family:inherit"></textarea>
+<textarea id="palmNoteInput" rows="3" oninput="updateFourBoxesStatus()" placeholder="اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)..." style="width:100%;border-radius:10px;padding:10px;border:1px solid var(--soft-border);font-family:inherit;background:#fff"></textarea>
 </div>
 </div>
 
@@ -467,7 +557,7 @@
 </button>
 </div>
 
-<div id="bunchWarningBanner" style="display:none;font-size:12px;font-weight:700;color:#b45309;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.35);padding:8px 10px;border-radius:8px;margin-top:8px"></div>
+<div id="bunchWarningBanner" style="display:none;font-size:12px;font-weight:700;color:#9A3412;background:#FFF7ED;border:1px solid #FDBA74;padding:8px 10px;border-radius:8px;margin-top:8px"></div>
 
 <button type="button" class="btn btn-primary" id="btnSaveRecord" onclick="savePalmRecord(false)" style="margin-top:8px">
 💾 حفظ السجل الكامل
