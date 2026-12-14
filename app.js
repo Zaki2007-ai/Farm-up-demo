@@ -41,6 +41,22 @@ const I18N = {
     lblParcelInput: 'البارسيل (Parcel)',
     lblLineInput: 'الخط / الخط (Ligne)',
     lblPalmNumInput: 'رقم النخلة',
+    box1Title: '🧹 التنقية والشبكة',
+    box1Sub: 'Nettoyage & Filet',
+    box2Title: '🌼 التلقيح',
+    box2Sub: 'Pollinisation',
+    box3Title: '🌴 الإنتاج والصنف',
+    box3Sub: 'Production & Variété',
+    box4Title: '📝 الملاحظات وتساقط الثمار',
+    box4Sub: 'Notes & Chute des fruits',
+    btnBackToFourBoxes: '↩ 4 مربعات',
+    lblQuickNotes: 'ملاحظات سريعة (Chute des fruits / أمراض):',
+    btnQuickChute: 'Chute des fruits',
+    btnQuickDisease: 'أمراض / آفات',
+    btnQuickWater: 'نقص السقي',
+    lblPalmNote: 'ملاحظة (Note)',
+    palmNotePlaceholder: 'اكتب ملاحظتك هنا (مثال: تساقط في العراجين أو حالة خاصة)...',
+    btnSaveStepRecord: '💾 Enregistrer',
     lblVariety: 'النوع',
     lblNet: 'الشبكة / الفيلي',
     netYes: 'كاينة شبكة',
@@ -142,6 +158,22 @@ const I18N = {
     lblParcelInput: 'Parcelle',
     lblLineInput: 'Ligne',
     lblPalmNumInput: 'Numéro palmier',
+    box1Title: '🧹 Nettoyage & Filet',
+    box1Sub: 'État & protection',
+    box2Title: '🌼 Pollinisation',
+    box2Sub: 'Statut & compteur',
+    box3Title: '🌴 Production & Variété',
+    box3Sub: 'Régimes & poids',
+    box4Title: '📝 Notes & Chute des fruits',
+    box4Sub: 'Observations & maladies',
+    btnBackToFourBoxes: '↩ 4 cases',
+    lblQuickNotes: 'Notes rapides (Chute des fruits / maladies) :',
+    btnQuickChute: 'Chute des fruits',
+    btnQuickDisease: 'Maladies / ravageurs',
+    btnQuickWater: 'Manque d’eau',
+    lblPalmNote: 'Note',
+    palmNotePlaceholder: 'Ajoutez une observation (ex: chute des fruits, cas particulier)...',
+    btnSaveStepRecord: '💾 Enregistrer',
     lblVariety: 'Variété',
     lblNet: 'Filet de protection',
     netYes: 'Avec filet',
@@ -256,6 +288,24 @@ function applyLanguageUI() {
   setText('lblParcelInput', t('lblParcelInput'));
   setText('lblLineInput', t('lblLineInput'));
   setText('lblPalmNumInput', t('lblPalmNumInput'));
+
+  setText('box1Title', t('box1Title'));
+  setText('box1Sub', t('box1Sub'));
+  setText('box2Title', t('box2Title'));
+  setText('box2Sub', t('box2Sub'));
+  setText('box3Title', t('box3Title'));
+  setText('box3Sub', t('box3Sub'));
+  setText('box4Title', t('box4Title'));
+  setText('box4Sub', t('box4Sub'));
+  setText('btnBackToFourBoxes', t('btnBackToFourBoxes'));
+  setText('lblQuickNotes', t('lblQuickNotes'));
+  setText('btnQuickChute', t('btnQuickChute'));
+  setText('btnQuickDisease', t('btnQuickDisease'));
+  setText('btnQuickWater', t('btnQuickWater'));
+  setText('lblPalmNote', t('lblPalmNote'));
+  setPh('palmNoteInput', t('palmNotePlaceholder'));
+  setText('btnSaveStepRecord', t('btnSaveStepRecord'));
+
   setText('lblVariety', t('lblVariety'));
   setText('lblNet', t('lblNet'));
   setText('lblPollination', t('lblPollination'));
@@ -348,6 +398,16 @@ function applyLanguageUI() {
   setText('csvModalTitle', t('csvModalTitle'));
   setText('csvModalDesc', t('csvModalDesc'));
   setText('btnCopyCSVModal', t('btnCopyCSVModal'));
+
+  if (activeStepBox) {
+    const titles = {
+      cleaning_net: currentLang === 'fr' ? '🧹 Nettoyage & Filet' : '🧹 التنقية والشبكة',
+      pollination: currentLang === 'fr' ? '🌼 Pollinisation' : '🌼 التلقيح',
+      production: currentLang === 'fr' ? '🌴 Production & Variété' : '🌴 الإنتاج والصنف',
+      notes: currentLang === 'fr' ? '📝 Notes & Chute des fruits' : '📝 الملاحظات وتساقط الثمار'
+    };
+    setText('activeStepTitle', titles[activeStepBox] || '');
+  }
 
   if (currentUser) {
     document.getElementById('userBadge').textContent = currentUser.name + ' • ' + (isAdmin() ? t('roleAdmin') : t('roleWorker'));
@@ -875,8 +935,6 @@ function requestCurrentPositionOnce() {
 async function pushWorkerPresence(isOnline = true) {
   if (!currentUser) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-
-  // إرسال حالة وموقع العمال فقط؛ الأدمن لا يظهر للعمال ولا يُدرج في تتبع الحضور
   if (isAdmin()) return;
 
   const loc = isOnline ? await requestCurrentPositionOnce() : getCachedLocation();
@@ -2329,9 +2387,15 @@ document.addEventListener('DOMContentLoaded', () => {
   applyLanguageUI();
   checkAuth();
   document.getElementById('loginPassword').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') handleLogin();
+    if (e.key === 'Enter') {
+      if (typeof triggerLiquidLogin === 'function') triggerLiquidLogin();
+      else handleLogin();
+    }
   });
   document.getElementById('loginEmail').addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') handleLogin();
+    if (e.key === 'Enter') {
+      if (typeof triggerLiquidLogin === 'function') triggerLiquidLogin();
+      else handleLogin();
+    }
   });
 });
