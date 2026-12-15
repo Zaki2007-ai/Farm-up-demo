@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -115,6 +114,7 @@
 <div class="topbar-user">
 <span class="user-badge" id="userBadge"></span>
 <div class="topbar-actions">
+<button type="button" class="btn btn-sm btn-secondary" id="btnEnableNotif" onclick="requestFarmUpNotificationPermission()">🔔 إشعارات</button>
 <button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="topLangLabel">FR</span></button>
 <button type="button" class="btn btn-sm btn-secondary" id="topDashBtn" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
 <button type="button" class="btn btn-sm btn-danger" id="topLogoutBtn" onclick="handleLogout()">خروج</button>
