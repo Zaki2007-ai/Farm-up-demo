@@ -1,21 +1,24 @@
 {
-  "name": "FarmUp - إدارة ضيعات النخيل",
+  "name": "FarmUp",
   "short_name": "FarmUp",
-  "start_url": "./index.html",
+  "description": "تطبيق إدارة ضيعات النخيل وتتبع الأشجار والمحصول عبر مسح رموز QR",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5EBDD",
-  "theme_color": "#2E6B3A",
+  "background_color": "#ffffff",
+  "theme_color": "#16a34a",
   "icons": [
     {
       "src": "./icon.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./icon.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
