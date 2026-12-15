@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -75,46 +76,6 @@
       transform: translateY(0) scale(1);
     }
   }
-
-  /* زر الخروج الدائري الأحمر في القنت العلوي */
-  .topbar {
-    position: relative;
-  }
-  .logout-corner-btn {
-    position: fixed;
-    top: 12px;
-    inset-inline-end: 12px;
-    z-index: 120;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    border: 2px solid #ffffff;
-    background: #dc2626;
-    color: #ffffff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-    transition: transform 0.2s ease, background-color 0.2s ease;
-    padding: 0;
-  }
-  .logout-corner-btn:hover {
-    background: #b91c1c;
-    transform: scale(1.06);
-  }
-  .logout-corner-btn:active {
-    transform: scale(0.94);
-  }
-  .logout-corner-btn svg {
-    width: 20px;
-    height: 20px;
-    stroke: currentColor;
-    stroke-width: 2.5;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
 </style>
 </head>
 <body>
@@ -145,14 +106,6 @@
 
 <!-- Main App -->
 <div class="app" id="mainApp">
-<!-- زر الخروج الدائري الأحمر في القنت -->
-<button type="button" class="logout-corner-btn" id="topLogoutBtn" onclick="handleLogout()" title="خروج / Déconnexion" aria-label="خروج / Déconnexion">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M12 3v9"></path>
-<path d="M6.36 6.36a9 9 0 1 0 11.28 0"></path>
-</svg>
-</button>
-
 <!-- Top Bar -->
 <div class="topbar">
 <div class="topbar-brand">
@@ -162,8 +115,9 @@
 <div class="topbar-user">
 <span class="user-badge" id="userBadge"></span>
 <div class="topbar-actions">
-<button type="button" class="btn btn-sm btn-secondary" id="btnEnableNotif" onclick="requestFarmUpNotificationPermission()">🔔 إشعارات</button>
 <button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="topLangLabel">FR</span></button>
+<button type="button" class="btn btn-sm btn-secondary" id="topDashBtn" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
+<button type="button" class="btn btn-sm btn-danger" id="topLogoutBtn" onclick="handleLogout()">خروج</button>
 </div>
 </div>
 </div>
