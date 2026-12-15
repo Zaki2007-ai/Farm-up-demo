@@ -737,50 +737,6 @@ async function upsertPalmToSupabase(record) {
   return await res.json();
 }
 
-// ===== LOCAL NOTIFICATIONS VIA SERVICE WORKER =====
-async function requestFarmUpNotificationPermission() {
-  if (!('Notification' in window)) return 'unsupported';
-  const perm = await Notification.requestPermission();
-  if (perm === 'granted') {
-    await showFarmUpNotification(
-      currentLang === 'fr' ? 'Notifications activées' : 'تم تفعيل إشعارات FarmUp',
-      currentLang === 'fr'
-        ? 'Vous serez alerté lors de la synchronisation et des notes urgentes.'
-        : 'غادي يوصلك تنبيه عند مزامنة النخيل أو تسجيل ملاحظات طارئة.'
-    );
-  }
-  return perm;
-}
-
-async function showFarmUpNotification(title, body) {
-  try {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification(title, {
-        body: body,
-        icon: './icon.png',
-        badge: './icon.png',
-        vibrate: [200, 100, 200]
-      });
-    } else {
-      new Notification(title, { body: body, icon: './icon.png' });
-    }
-  } catch (e) {}
-}
-
-function isUrgentPalmNote(noteText) {
-  const txt = String(noteText || '').toLowerCase();
-  return (
-    txt.includes('chute') ||
-    txt.includes('تساقط') ||
-    txt.includes('مرض') ||
-    txt.includes('آفة') ||
-    txt.includes('maladie') ||
-    txt.includes('ravageur')
-  );
-}
-
 async function flushPendingQueue() {
   if (isFlushingQueue) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
@@ -805,12 +761,6 @@ async function flushPendingQueue() {
 
     if (syncedCount > 0) {
       await syncFromSupabase();
-      await showFarmUpNotification(
-        currentLang === 'fr' ? 'Synchronisation FarmUp terminée' : 'تمت مزامنة FarmUp بنجاح',
-        currentLang === 'fr'
-          ? `${syncedCount} palmier(s) envoyé(s) vers le tableau de bord.`
-          : `تم إرسال ${syncedCount} نخلة مسجلة أوفلاين إلى لوحة التحكم.`
-      );
     }
   } finally {
     isFlushingQueue = false;
@@ -1449,13 +1399,6 @@ async function savePalmRecord() {
   currentPalmCode = '';
 
   showToast('Enregistré ✓');
-
-  if (isUrgentPalmNote(record.note)) {
-    showFarmUpNotification(
-      currentLang === 'fr' ? `Alerte palmier ${record.code}` : `تنبيه نخلة ${record.code}`,
-      `${record.parcel}${record.line ? ' • ' + record.line : ''} — ${record.note}`
-    );
-  }
 
   if (!isAdmin()) {
     pushWorkerPresence(true).catch(() => {});
