@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -75,16 +76,6 @@
       transform: translateY(0) scale(1);
     }
   }
-  /* تقليل الحركة للأجهزة الضعيفة أو لمن يفضل ذلك */
-  @media (prefers-reduced-motion: reduce) {
-    .login-card,
-    .login-logo,
-    #btnLogin,
-    .liquid-login-wave {
-      animation: none !important;
-      transition: none !important;
-    }
-  }
 </style>
 </head>
 <body>
@@ -103,11 +94,11 @@
 <div class="login-error" id="loginError">البريد الإلكتروني أو كلمة المرور غير صحيحة</div>
 <div class="form-group">
 <label id="lblLoginEmail">البريد الإلكتروني</label>
-<input type="email" id="loginEmail" placeholder="example@farmup.ma" dir="ltr" autocomplete="username">
+<input type="email" id="loginEmail" placeholder="example@farmup.ma" dir="ltr">
 </div>
 <div class="form-group">
 <label id="lblLoginPassword">كلمة المرور</label>
-<input type="password" id="loginPassword" placeholder="••••••••" dir="ltr" autocomplete="current-password">
+<input type="password" id="loginPassword" placeholder="••••••••" dir="ltr">
 </div>
 <button class="btn btn-primary" id="btnLogin" onclick="triggerLiquidLogin()">تسجيل الدخول</button>
 </div>
@@ -125,8 +116,7 @@
 <span class="user-badge" id="userBadge"></span>
 <div class="topbar-actions">
 <button type="button" class="btn btn-sm lang-btn" onclick="toggleLanguage()">🌐 <span id="topLangLabel">FR</span></button>
-<!-- مخفي لأن نفس الزر موجود في التابات (nav-tabs). لا تحذفه حتى نتأكد من app.js -->
-<button type="button" class="btn btn-sm btn-secondary" id="topDashBtn" onclick="switchTab('dashboard')" style="display:none">📊 لوحة التحكم</button>
+<button type="button" class="btn btn-sm btn-secondary" id="topDashBtn" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
 <button type="button" class="btn btn-sm btn-danger" id="topLogoutBtn" onclick="handleLogout()">خروج</button>
 </div>
 </div>
@@ -161,16 +151,13 @@
 <div class="card-title" id="scannerCardTitle">📷 مسح رمز النخلة</div>
 </div>
 <div id="qr-reader"></div>
-<button type="button" class="btn btn-sm btn-primary" id="startScanBtn" onclick="startScanner()" style="margin-bottom:12px;width:100%">
+<button type="button" class="btn btn-sm btn-secondary" id="startScanBtn" onclick="startScanner()" style="margin-bottom:12px;width:100%">
 📸 تشغيل الكاميرا
 </button>
 <div class="manual-input">
-<input type="text" id="manualCode" placeholder="0001 أو P1-0001" dir="ltr" inputmode="text" autocomplete="off" style="text-align:left">
-<button type="button" class="btn btn-sm btn-secondary" id="btnManualEnter" onclick="submitManualCode()">إدخال</button>
+<input type="text" id="manualCode" placeholder="أدخل رمز النخلة (مثال: 0001 أو P1-0001)..." dir="ltr" style="text-align:left">
+<button type="button" class="btn btn-sm btn-lime" id="btnManualEnter" onclick="submitManualCode()">إدخال</button>
 </div>
-
-<!-- المسح التجريبي: مخفي افتراضيا، يظهر عند فتح الرابط بـ ?demo -->
-<div id="simBlock" hidden>
 <div style="font-size:12px;color:var(--text-light);margin-bottom:8px" id="lblQuickSim">مسح سريع تجريبي:</div>
 <div class="simulate-btns">
 <button type="button" class="simulate-btn" onclick="simulateScan('P1-0001')">P1-0001</button>
@@ -178,7 +165,6 @@
 <button type="button" class="simulate-btn" onclick="simulateScan('P2-0001')">P2-0001</button>
 <button type="button" class="simulate-btn" onclick="simulateScan('P3-0001')">P3-0001</button>
 <button type="button" class="simulate-btn" onclick="simulateScan('P4-0004')">P4-0004</button>
-</div>
 </div>
 </div>
 
@@ -198,7 +184,7 @@
 <input type="text" id="palmParcelInput" placeholder="مثال: P1" dir="ltr" onchange="syncLocationMeta()">
 </div>
 <div class="form-group" style="margin-bottom:0">
-<label id="lblLineInput">الخط (Ligne)</label>
+<label id="lblLineInput">الخط / الخط (Ligne)</label>
 <input type="text" id="palmLineInput" placeholder="مثال: L01 أو 1" dir="ltr" onchange="syncLocationMeta()">
 </div>
 <div class="form-group" style="margin-bottom:0">
@@ -253,7 +239,7 @@
 </select>
 </div>
 <div class="form-group" style="margin-bottom:0">
-<label id="lblNet">الشبكة (Filet)</label>
+<label id="lblNet">الشبكة / الفيلي</label>
 <select id="palmNet">
 <option value="كاينة شبكة">كاينة شبكة</option>
 <option value="بلا شبكة">بلا شبكة</option>
@@ -419,7 +405,7 @@
 <div class="admin-actions">
 <button type="button" class="btn btn-sm btn-primary" style="width:auto" id="btnAddParcel" onclick="showAddParcelModal()">➕ إضافة قطعة</button>
 <button type="button" class="btn btn-sm btn-secondary" id="btnSummaryModal" onclick="openSummaryModal()">📄 ملخص الطوناج</button>
-<button type="button" class="btn btn-sm btn-danger" id="btnResetDemo" onclick="confirmResetDemo()">🔄 إعادة تعيين</button>
+<button type="button" class="btn btn-sm btn-danger" id="btnResetDemo" onclick="resetDemo()">🔄 إعادة تعيين</button>
 </div>
 </div>
 
@@ -495,7 +481,7 @@
 <div class="card-title" id="qrGenTitle">🔳 مولّد رموز QR (للأدمن فقط - بدون الخط)</div>
 </div>
 <p style="font-size:13px;color:var(--text-light);margin-bottom:16px" id="qrGenDesc">
-يُولّد رموز QR للنخيل بدون الخط، ويتم تحديد الخط والبارسيل عند المسح وتعبئة المعلومات.
+يُولّد رموز QR للنخيل بدون الخ، ويُحدَّد الليي والبارسيل عند المسح وتعبئة المعلومات
 </p>
 <div class="qr-gen-grid">
 <div class="form-group">
@@ -600,19 +586,7 @@ function triggerLiquidLogin() {
   if (typeof handleLogin === 'function') handleLogin();
 }
 
-// تأكيد قبل إعادة التعيين (كيستعمل resetDemo الموجودة فـ app.js)
-function confirmResetDemo() {
-  const msg = document.documentElement.lang === 'fr'
-    ? 'Réinitialiser toutes les données ? Cette action est irréversible.'
-    : 'هل تريد إعادة تعيين كل البيانات؟ لا يمكن التراجع عن هذا الإجراء.';
-  if (window.confirm(msg)) resetDemo();
-}
-
 window.addEventListener('DOMContentLoaded', () => {
-  // إظهار المسح التجريبي فقط عند فتح الرابط بـ ?demo
-  const simBlock = document.getElementById('simBlock');
-  if (simBlock && location.search.includes('demo')) simBlock.hidden = false;
-
   const wave = document.getElementById('liquidLoginWave');
   const loginScreen = document.getElementById('loginScreen');
   if (wave && loginScreen && getComputedStyle(loginScreen).display !== 'none') {
