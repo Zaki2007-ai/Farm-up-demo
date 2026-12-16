@@ -479,6 +479,10 @@
 <option value="UNSCANNED">النخيل غير الممسوحة فقط</option>
 <option value="POLLINATED">الملقحة فقط (Pollinisés)</option>
 <option value="UNPOLLINATED">غير الملقحة فقط (Non pollinisés)</option>
+<option value="WITH_NOTES">نخيل بملاحظات / تساقط أو أمراض</option>
+<option value="NO_NET">بلا شبكة (Sans filet)</option>
+<option value="UNCLEANED">غير منقية / أشواك أو ربيع</option>
+<option value="PARCEL_SUMMARY">ملخّص القطع (Résumé par parcelle)</option>
 </select>
 </div>
 <div class="form-group" style="margin-bottom:0">
@@ -491,7 +495,6 @@
 <div class="export-btns">
 <button type="button" class="btn btn-sm btn-primary" style="width:auto" id="btnDownloadCSV" onclick="downloadFilteredCSV()">⬇️ تحميل CSV</button>
 <button type="button" class="btn btn-sm btn-secondary" id="btnDownloadPDF" onclick="downloadFilteredPDF()">📄 تحميل PDF جدول</button>
-<button type="button" class="btn btn-sm btn-lime" id="btnCopyFilteredCSV" onclick="copyCSV()">📋 نسخ CSV</button>
 </div>
 </div>
 </div>
@@ -649,16 +652,6 @@
 <div class="modal-title" id="summaryModalTitle">📄 ملخص الطوناج والإنتاج</div>
 <textarea class="csv-textarea" id="summaryTextarea" readonly style="height:240px"></textarea>
 <button type="button" class="btn btn-primary" id="btnCopySummary" onclick="copySummaryText()" style="margin-top:12px">📋 نسخ الملخص</button>
-</div>
-</div>
-
-<div class="modal-overlay" id="csvModal">
-<div class="modal">
-<button type="button" class="modal-close" onclick="closeModal('csvModal')">✕</button>
-<div class="modal-title" id="csvModalTitle">📋 بيانات CSV</div>
-<p style="font-size:13px;color:var(--text-light);margin-bottom:12px" id="csvModalDesc">انسخ البيانات أدناه:</p>
-<textarea class="csv-textarea" id="csvTextarea" readonly></textarea>
-<button type="button" class="btn btn-secondary" id="btnCopyCSVModal" onclick="copyCSVText()" style="width:100%;margin-top:12px">📋 نسخ</button>
 </div>
 </div>
 
