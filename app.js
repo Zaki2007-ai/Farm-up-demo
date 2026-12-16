@@ -270,10 +270,14 @@ function applyLanguageUI() {
   setText('btnLogin', t('btnLogin'));
 
   setText('topDashBtn', t('topDashBtn'));
-  setText('topLogoutBtn', t('topLogoutBtn'));
   setText('navScanBtn', t('navScanBtn'));
   setText('navDashBtn', t('navDashBtn'));
   setText('qrGenTabBtn', t('qrGenTabBtn'));
+
+  const logoutBtn = document.getElementById('topLogoutBtn');
+  if (logoutBtn && !logoutBtn.classList.contains('logout-corner-btn')) {
+    logoutBtn.textContent = t('topLogoutBtn');
+  }
 
   setText('lblLastScanned', t('lblLastScanned'));
   setText('btnEditLast', t('btnEditLast'));
@@ -407,6 +411,10 @@ function applyLanguageUI() {
       notes: currentLang === 'fr' ? '📝 Notes & Chute des fruits' : '📝 الملاحظات وتساقط الثمار'
     };
     setText('activeStepTitle', titles[activeStepBox] || '');
+  }
+
+  if (typeof updateLiveConnectionBadge === 'function') {
+    updateLiveConnectionBadge();
   }
 
   if (currentUser) {
@@ -2424,6 +2432,9 @@ function showToast(msg) {
 
 // ===== AUTO SYNC WHEN CONNECTION RETURNS =====
 window.addEventListener('online', () => {
+  if (typeof updateLiveConnectionBadge === 'function') {
+    updateLiveConnectionBadge();
+  }
   if (!currentUser) return;
   if (!isAdmin()) {
     pushWorkerPresence(true).catch(() => {});
@@ -2432,6 +2443,9 @@ window.addEventListener('online', () => {
 });
 
 window.addEventListener('offline', () => {
+  if (typeof updateLiveConnectionBadge === 'function') {
+    updateLiveConnectionBadge();
+  }
   if (!currentUser) return;
   if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
     refreshDashboard();
