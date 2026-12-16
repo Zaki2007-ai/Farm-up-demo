@@ -423,6 +423,8 @@ function applyLanguageUI() {
     updateLiveConnectionBadge();
   }
 
+  renderScanBottomPanels();
+
   if (currentUser) {
     document.getElementById('userBadge').textContent = currentUser.name + ' • ' + (isAdmin() ? t('roleAdmin') : t('roleWorker'));
     refreshDashboard();
@@ -467,6 +469,7 @@ let scanner = null;
 let scannerRunning = false;
 let isFlushingQueue = false;
 let activeStepBox = '';
+let sessionSavedCount = 0;
 
 function isAdmin() {
   return currentUser && currentUser.role === 'admin';
@@ -474,6 +477,111 @@ function isAdmin() {
 
 function kgToTonage(kg) {
   return (Number(kg || 0) / 1000).toFixed(2);
+}
+
+// ===== BOTTOM PANELS ON SCAN TAB =====
+function renderScanBottomPanels() {
+  const pulseCard = document.getElementById('sessionPulseCard');
+  const alertsCard = document.getElementById('fieldAlertsCard');
+  const footerEl = document.getElementById('farmupBottomFooter');
+  if (!pulseCard && !alertsCard && !footerEl) return;
+
+  const isFr = currentLang === 'fr';
+  const isOnline = typeof navigator === 'undefined' ? true : Boolean(navigator.onLine);
+  const data = getData();
+  const parcelsObj = data.parcels || {};
+
+  let totalCap = 0;
+  let totalScanned = 0;
+  let notesCount = 0;
+
+  Object.values(parcelsObj).forEach(p => {
+    totalCap += parseInt(p.capacity || 250, 10);
+    const recs = Array.isArray(p.records) ? p.records : [];
+    totalScanned += recs.length;
+    recs.forEach(r => {
+      if (r && String(r.note || '').trim().length > 0) {
+        notesCount += 1;
+      }
+    });
+  });
+
+  const remaining = Math.max(0, totalCap - totalScanned);
+  const pct = totalCap > 0 ? Math.min(100, Math.round((totalScanned / totalCap) * 100)) : 0;
+  const pendingCount = Array.isArray(data.pendingQueue) ? data.pendingQueue.length : 0;
+
+  const pulseTitle = document.getElementById('pulseCardTitle');
+  const btnDash = document.getElementById('btnJumpDashboard');
+  const lblSession = document.getElementById('lblSessionScannedCount');
+  const lblRemaining = document.getElementById('lblRemainingPalmsCount');
+  const sessionCountEl = document.getElementById('sessionScannedCount');
+  const remainingCountEl = document.getElementById('remainingPalmsCount');
+  const progressBarEl = document.getElementById('sessionProgressBar');
+  const miniListEl = document.getElementById('scanRecentMiniList');
+
+  if (pulseTitle) pulseTitle.textContent = isFr ? '⚡ Activité & progression' : '⚡ نشاط الجلسة والتقدّم الميداني';
+  if (btnDash) btnDash.textContent = isFr ? '📊 Tableau de bord' : '📊 لوحة التحكم';
+  if (lblSession) lblSession.textContent = isFr ? 'Enregistrés (session)' : 'مسجّل في الجلسة';
+  if (lblRemaining) lblRemaining.textContent = isFr ? 'Non scannés' : 'متبقي غير ممسوح';
+  if (sessionCountEl) sessionCountEl.textContent = String(sessionSavedCount);
+  if (remainingCountEl) remainingCountEl.textContent = String(remaining);
+  if (progressBarEl) progressBarEl.style.width = `${pct}%`;
+
+  if (miniListEl) {
+    const recentItems = (data.scans || []).slice(0, 3);
+    if (!recentItems.length) {
+      miniListEl.innerHTML = `<div style="font-size:12px;color:var(--text-light)">${
+        isFr ? 'Aucun scan récent enregistré.' : 'لا توجد عمليات مسح مسجلة بعد.'
+      }</div>`;
+    } else {
+      miniListEl.innerHTML = recentItems.map(item => {
+        const safeCode = String(item.code || '').replace(/'/g, "\\'");
+        const locStr = [item.parcel, item.line, item.palmNumber ? `#${item.palmNumber}` : ''].filter(Boolean).join(' • ');
+        const timeStr = item.timestamp
+          ? new Date(item.timestamp).toLocaleTimeString(isFr ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        return `
+          <button type="button" class="recent-mini-item" onclick="openPalmEditor('${safeCode}','${String(item.parcel || 'P1').replace(/'/g, "\\'")}','${String(item.palmNumber || '').replace(/'/g, "\\'")}')">
+            <span><strong>${item.code}</strong>${locStr ? ` • ${locStr}` : ''}</span>
+            <span style="color:var(--text-light);font-weight:700">${Number(item.weight || 0).toFixed(1)} ${t('kgUnit')} • ${timeStr}</span>
+          </button>
+        `;
+      }).join('');
+    }
+  }
+
+  const alertsTitle = document.getElementById('alertsCardTitle');
+  const alertsChipsEl = document.getElementById('scanAlertsChips');
+  if (alertsTitle) alertsTitle.textContent = isFr ? '🚨 Alertes terrain & notes' : '🚨 تنبيهات الملاحظات والحالة';
+
+  if (alertsChipsEl) {
+    const netChip = isOnline
+      ? `<span class="alert-chip ok">${isFr ? '🟢 Connexion active' : '🟢 الاتصال نشط'}</span>`
+      : `<span class="alert-chip">${isFr ? '🟠 Mode hors ligne' : '🟠 وضع أوفلاين'}</span>`;
+
+    const queueChip = pendingCount > 0
+      ? `<span class="alert-chip">${isFr ? `⏳ ${pendingCount} en attente sync` : `⏳ ${pendingCount} بانتظار المزامنة`}</span>`
+      : `<span class="alert-chip ok">${isFr ? '☁️ Sync à jour' : '☁️ المزامنة مكتملة'}</span>`;
+
+    const notesChip = notesCount > 0
+      ? `<span class="alert-chip">${isFr ? `📝 ${notesCount} note(s)` : `📝 ${notesCount} نخلة عليها ملاحظة`}</span>`
+      : `<span class="alert-chip ok">${isFr ? '✅ Aucune note' : '✅ لا توجد ملاحظات'}</span>`;
+
+    alertsChipsEl.innerHTML = netChip + queueChip + notesChip;
+  }
+
+  const footerSync = document.getElementById('footerSyncInfo');
+  const footerBrand = document.getElementById('footerBrandInfo');
+  if (footerSync) {
+    footerSync.textContent = isFr
+      ? (isOnline ? `Supabase • ${totalScanned}/${totalCap} scannés (${pct}%)` : `Supabase • Hors ligne (${pendingCount} en attente)`)
+      : (isOnline ? `Supabase • ممسوح ${totalScanned}/${totalCap} (${pct}%)` : `Supabase • أوفلاين (${pendingCount} بالانتظار)`);
+  }
+  if (footerBrand) {
+    footerBrand.textContent = isFr
+      ? 'FarmUp PWA • Gestion palmeraies'
+      : 'FarmUp PWA • إدارة ضيعات النخيل';
+  }
 }
 
 function extractPalmCodeFromInput(rawInput) {
@@ -638,6 +746,7 @@ function getData() {
 
 function saveData(data) {
   localStorage.setItem('farmup_data', JSON.stringify(data));
+  renderScanBottomPanels();
 }
 
 function enqueuePendingRecord(record) {
@@ -1199,6 +1308,7 @@ function showApp() {
   applyLanguageUI();
   refreshDashboard();
   restoreLastScanned();
+  renderScanBottomPanels();
   startPresenceLoop();
   flushPendingQueue().then(() => syncFromSupabase());
   handlePendingPalmAfterAuth();
@@ -1222,6 +1332,9 @@ function switchTab(tab) {
   document.getElementById('tab-' + tab).classList.add('active');
   const activeBtn = document.querySelector(`.nav-tab[data-tab="${tab}"]`);
   if (activeBtn) activeBtn.classList.add('active');
+  if (tab === 'scan') {
+    renderScanBottomPanels();
+  }
   if (tab === 'dashboard') {
     refreshDashboard();
     if (isAdmin()) {
@@ -1454,6 +1567,7 @@ async function savePalmRecord() {
   if (data.scans.length > 50) data.scans = data.scans.slice(0, 50);
 
   data.lastScanned = record;
+  sessionSavedCount += 1;
 
   saveData(data);
   enqueuePendingRecord(record);
@@ -1663,6 +1777,7 @@ function refreshDashboard() {
   const data = getData();
   const parcels = data.parcels;
   populateParcelFilterOptions(parcels);
+  renderScanBottomPanels();
 
   const pendingCount = (data.pendingQueue || []).length;
 
@@ -2456,6 +2571,7 @@ window.addEventListener('online', () => {
   if (typeof updateLiveConnectionBadge === 'function') {
     updateLiveConnectionBadge();
   }
+  renderScanBottomPanels();
   if (!currentUser) return;
   if (!isAdmin()) {
     pushWorkerPresence(true).catch(() => {});
@@ -2467,6 +2583,7 @@ window.addEventListener('offline', () => {
   if (typeof updateLiveConnectionBadge === 'function') {
     updateLiveConnectionBadge();
   }
+  renderScanBottomPanels();
   if (!currentUser) return;
   if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
     refreshDashboard();
@@ -2477,6 +2594,7 @@ window.addEventListener('offline', () => {
 document.addEventListener('DOMContentLoaded', () => {
   capturePendingPalmFromUrl();
   applyLanguageUI();
+  renderScanBottomPanels();
   checkAuth();
   document.getElementById('loginPassword').addEventListener('keypress', (e) => {
     if (e.key === 'Enter') {
