@@ -87,11 +87,14 @@ const I18N = {
     catUnscanned: 'النخيل غير الممسوحة فقط',
     catPollinated: 'الملقحة فقط (Pollinisés)',
     catUnpollinated: 'غير الملقحة فقط (Non pollinisés)',
+    catWithNotes: 'نخيل بملاحظات / تساقط أو أمراض',
+    catNoNet: 'بلا شبكة (Sans filet)',
+    catUncleaned: 'غير منقية / أشواك أو ربيع',
+    catParcelSummary: 'ملخّص القطع (Résumé par parcelle)',
     lblExportParcel: 'القطعة (Parcelle)',
     parcelAll: 'كل القطع (Toutes)',
     btnDownloadCSV: '⬇️ تحميل CSV',
     btnDownloadPDF: '📄 تحميل PDF جدول',
-    btnCopyFilteredCSV: '📋 نسخ CSV',
     adminSectionTitle: '⚙️ أدوات المسؤول',
     btnAddParcel: '➕ إضافة قطعة',
     btnSummaryModal: '📄 ملخص الطوناج',
@@ -123,9 +126,6 @@ const I18N = {
     btnConfirmAddParcel: 'إضافة',
     summaryModalTitle: '📄 ملخص الطوناج والإنتاج',
     btnCopySummary: '📋 نسخ الملخص',
-    csvModalTitle: '📋 بيانات CSV',
-    csvModalDesc: 'انسخ البيانات أدناه:',
-    btnCopyCSVModal: '📋 نسخ',
     kgUnit: 'كغ',
     tonUnit: 'طن'
   },
@@ -204,11 +204,14 @@ const I18N = {
     catUnscanned: 'Non scannés uniquement',
     catPollinated: 'Pollinisés uniquement',
     catUnpollinated: 'Non pollinisés uniquement',
+    catWithNotes: 'Avec notes / chute / maladies',
+    catNoNet: 'Sans filet',
+    catUncleaned: 'Non nettoyés / épines / herbes',
+    catParcelSummary: 'Résumé par parcelle',
     lblExportParcel: 'Parcelle',
     parcelAll: 'Toutes les parcelles',
     btnDownloadCSV: '⬇️ Télécharger CSV',
     btnDownloadPDF: '📄 Télécharger PDF tableau',
-    btnCopyFilteredCSV: '📋 Copier CSV',
     adminSectionTitle: '⚙️ Outils Admin',
     btnAddParcel: '➕ Ajouter parcelle',
     btnSummaryModal: '📄 Résumé tonnage',
@@ -240,9 +243,6 @@ const I18N = {
     btnConfirmAddParcel: 'Ajouter',
     summaryModalTitle: '📄 Résumé tonnage & production',
     btnCopySummary: '📋 Copier le résumé',
-    csvModalTitle: '📋 Données CSV',
-    csvModalDesc: 'Copiez les données ci-dessous :',
-    btnCopyCSVModal: '📋 Copier',
     kgUnit: 'kg',
     tonUnit: 't'
   }
@@ -347,17 +347,26 @@ function applyLanguageUI() {
   setText('exportCardDesc', t('exportCardDesc'));
   setText('lblExportCategory', t('lblExportCategory'));
   const expCat = document.getElementById('exportCategory');
-  if (expCat && expCat.options.length >= 5) {
-    expCat.options[0].text = t('catAll');
-    expCat.options[1].text = t('catScanned');
-    expCat.options[2].text = t('catUnscanned');
-    expCat.options[3].text = t('catPollinated');
-    expCat.options[4].text = t('catUnpollinated');
+  if (expCat) {
+    const prevCat = expCat.value || 'ALL';
+    expCat.innerHTML = [
+      `<option value="ALL">${t('catAll')}</option>`,
+      `<option value="SCANNED">${t('catScanned')}</option>`,
+      `<option value="UNSCANNED">${t('catUnscanned')}</option>`,
+      `<option value="POLLINATED">${t('catPollinated')}</option>`,
+      `<option value="UNPOLLINATED">${t('catUnpollinated')}</option>`,
+      `<option value="WITH_NOTES">${t('catWithNotes')}</option>`,
+      `<option value="NO_NET">${t('catNoNet')}</option>`,
+      `<option value="UNCLEANED">${t('catUncleaned')}</option>`,
+      `<option value="PARCEL_SUMMARY">${t('catParcelSummary')}</option>`
+    ].join('');
+    if ([...expCat.options].some(o => o.value === prevCat)) {
+      expCat.value = prevCat;
+    }
   }
   setText('lblExportParcel', t('lblExportParcel'));
   setText('btnDownloadCSV', t('btnDownloadCSV'));
   setText('btnDownloadPDF', t('btnDownloadPDF'));
-  setText('btnCopyFilteredCSV', t('btnCopyFilteredCSV'));
 
   setText('adminSectionTitle', t('adminSectionTitle'));
   setText('btnAddParcel', t('btnAddParcel'));
@@ -399,9 +408,6 @@ function applyLanguageUI() {
   setText('btnConfirmAddParcel', t('btnConfirmAddParcel'));
   setText('summaryModalTitle', t('summaryModalTitle'));
   setText('btnCopySummary', t('btnCopySummary'));
-  setText('csvModalTitle', t('csvModalTitle'));
-  setText('csvModalDesc', t('csvModalDesc'));
-  setText('btnCopyCSVModal', t('btnCopyCSVModal'));
 
   if (activeStepBox) {
     const titles = {
@@ -1952,6 +1958,42 @@ function getExportRows() {
   const parcelSel = document.getElementById('exportParcel')?.value || 'ALL';
   const rows = [];
 
+  if (cat === 'PARCEL_SUMMARY') {
+    const sortedNames = Object.keys(data.parcels || {}).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    sortedNames.forEach(pName => {
+      if (parcelSel !== 'ALL' && pName !== parcelSel) return;
+      const p = data.parcels[pName];
+      const cap = parseInt(p.capacity || 250, 10);
+      const scanned = (p.records || []).length;
+      const remaining = Math.max(0, cap - scanned);
+      const totalKg = (p.records || []).reduce((s, r) => s + (Number(r.weight) || 0), 0) + Number(p.initialKg || 0);
+      const bunches = (p.records || []).reduce((s, r) => s + (Number(r.totalBunches) || ((r.ranges?.r1_2 || 0) + (r.ranges?.r2_5 || 0) + (r.ranges?.r5_8 || 0))), 0);
+
+      rows.push({
+        identifiant: `RES-${pName}`,
+        parcel: pName,
+        line: '-',
+        num: `${scanned}/${cap}`,
+        status: `Restants: ${remaining}`,
+        variety: '-',
+        net: '-',
+        pollination: '-',
+        pollCount: 0,
+        cleaning: '-',
+        totalBunches: bunches,
+        r1_2: 0,
+        r2_5: 0,
+        r5_8: 0,
+        weight: totalKg.toFixed(1),
+        tonage: kgToTonage(totalKg),
+        worker: '-',
+        note: `Scannés: ${scanned}/${cap} • Restants: ${remaining}`,
+        date: new Date().toLocaleDateString('fr-FR')
+      });
+    });
+    return { rows, cat, parcelSel };
+  }
+
   Object.values(data.parcels || {}).forEach(p => {
     const slots = buildParcelSlots(p);
     if (cat === 'UNSCANNED') {
@@ -1989,10 +2031,16 @@ function getExportRows() {
       const numVal = r.palmNumber || parsed.palmNumber || '';
       const identifiantVal = r.code || (numVal ? `#${String(numVal).padStart(4, '0')}` : '');
       const isUnpollinated = r.pollination === 'غير ملقحة';
+      const hasNoteOrAlert = Boolean(String(r.note || '').trim()) || isUrgentPalmNote(r.note);
+      const hasNoNet = r.net === 'بلا شبكة';
+      const isUncleaned = r.cleaning && r.cleaning !== 'منقية';
 
       if (parcelSel !== 'ALL' && parcelVal !== parcelSel) return;
       if (cat === 'POLLINATED' && isUnpollinated) return;
       if (cat === 'UNPOLLINATED' && !isUnpollinated) return;
+      if (cat === 'WITH_NOTES' && !hasNoteOrAlert) return;
+      if (cat === 'NO_NET' && !hasNoNet) return;
+      if (cat === 'UNCLEANED' && !isUncleaned) return;
 
       const ranges = r.ranges || { r1_2: 0, r2_5: 0, r5_8: 0 };
       const totalB = r.totalBunches || (ranges.r1_2 + ranges.r2_5 + ranges.r5_8);
@@ -2336,33 +2384,6 @@ async function resetDemo() {
   } catch (e) {}
   document.getElementById('lastScannedCard').style.display = 'none';
   refreshDashboard();
-}
-
-function copyCSV() {
-  const { rows } = getExportRows();
-  const csv = buildCSVString(rows);
-
-  try {
-    navigator.clipboard.writeText(csv).catch(() => {
-      showCSVFallback(csv);
-    });
-  } catch (e) {
-    showCSVFallback(csv);
-  }
-}
-
-function showCSVFallback(csv) {
-  document.getElementById('csvTextarea').value = csv;
-  document.getElementById('csvModal').classList.add('show');
-}
-
-function copyCSVText() {
-  const textarea = document.getElementById('csvTextarea');
-  textarea.select();
-  try {
-    document.execCommand('copy');
-    closeModal('csvModal');
-  } catch (e) {}
 }
 
 // ===== QR GENERATOR (ADMIN ONLY - NO LINE) =====
