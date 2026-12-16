@@ -161,6 +161,107 @@
       box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
     }
   }
+
+  /* أقسام إضافية في أسفل شاشة المسح لإعطاء مظهر متكامل واحترافي */
+  .scan-bottom-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .pulse-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pulse-metric-box {
+    background: rgba(46, 107, 58, 0.07);
+    border: 1px solid rgba(46, 107, 58, 0.16);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .pulse-metric-label {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-bottom: 4px;
+  }
+  .pulse-metric-value {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--palm-green, #2E6B3A);
+  }
+  .session-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(46, 107, 58, 0.14);
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .session-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2E6B3A, #65A30D);
+    transition: width 0.35s ease;
+  }
+  .recent-mini-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .recent-mini-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border, #e5e7eb);
+    background: rgba(255, 255, 255, 0.65);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+  }
+  .recent-mini-item:hover {
+    background: rgba(46, 107, 58, 0.08);
+  }
+  .alert-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .alert-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(217, 119, 6, 0.12);
+    color: #92400e;
+    border: 1px solid rgba(217, 119, 6, 0.28);
+  }
+  .alert-chip.ok {
+    background: rgba(22, 163, 74, 0.12);
+    color: #166534;
+    border-color: rgba(22, 163, 74, 0.28);
+  }
+  .farmup-bottom-footer {
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(46, 107, 58, 0.06);
+    border: 1px dashed rgba(46, 107, 58, 0.24);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-light);
+  }
 </style>
 </head>
 <body>
@@ -455,6 +556,43 @@
 </button>
 </div>
 </div>
+
+<!-- أقسام إضافية في الأسفل لإعطاء مظهر متكامل واحترافي -->
+<div class="scan-bottom-stack" id="scanBottomStack">
+  <div class="card" id="sessionPulseCard">
+    <div class="card-header">
+      <div class="card-title" id="pulseCardTitle">⚡ نشاط الجلسة والتقدّم الميداني</div>
+      <button type="button" class="btn btn-sm btn-secondary" style="width:auto" id="btnJumpDashboard" onclick="switchTab('dashboard')">📊 لوحة التحكم</button>
+    </div>
+    <div class="pulse-metrics-row">
+      <div class="pulse-metric-box">
+        <div class="pulse-metric-label" id="lblSessionScannedCount">ممسوح في الجلسة</div>
+        <div class="pulse-metric-value" id="sessionScannedCount">0</div>
+      </div>
+      <div class="pulse-metric-box">
+        <div class="pulse-metric-label" id="lblRemainingPalmsCount">متبقي غير ممسوح</div>
+        <div class="pulse-metric-value" id="remainingPalmsCount">—</div>
+      </div>
+    </div>
+    <div class="session-progress-track">
+      <div class="session-progress-fill" id="sessionProgressBar"></div>
+    </div>
+    <div class="recent-mini-list" id="scanRecentMiniList"></div>
+  </div>
+
+  <div class="card" id="fieldAlertsCard">
+    <div class="card-header">
+      <div class="card-title" id="alertsCardTitle">🚨 تنبيهات الملاحظات والحالة</div>
+    </div>
+    <div class="alert-chip-row" id="scanAlertsChips"></div>
+  </div>
+
+  <footer class="farmup-bottom-footer" id="farmupBottomFooter">
+    <span id="footerSyncInfo">Supabase • جاهز للمزامنة</span>
+    <span id="footerBrandInfo">FarmUp PWA • إدارة ضيعات النخيل</span>
+  </footer>
+</div>
+
 </div>
 
 <!-- Dashboard Tab -->
@@ -659,6 +797,153 @@
 
 <script src="./app.js"></script>
 <script>
+let farmupSessionScansCount = 0;
+const farmupSessionRecent = [];
+
+function escapeFarmupHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function recordScanInBottomPulse(code, detailText) {
+  if (!code) return;
+  farmupSessionScansCount += 1;
+  const now = new Date();
+  const timeStr = now.toTimeString().slice(0, 5);
+  farmupSessionRecent.unshift({
+    code: String(code),
+    meta: detailText ? String(detailText).slice(0, 48) : '',
+    time: timeStr
+  });
+  if (farmupSessionRecent.length > 3) {
+    farmupSessionRecent.pop();
+  }
+  refreshScanBottomWidgets();
+}
+
+function computeFarmTotalsFromState() {
+  let totalCap = 0;
+  let totalScanned = 0;
+  let notesCount = 0;
+
+  try {
+    if (typeof parcels !== 'undefined' && Array.isArray(parcels)) {
+      parcels.forEach((p) => {
+        totalCap += Number(p.capacity || p.total || 0);
+      });
+    }
+    if (typeof palmsData !== 'undefined' && palmsData && typeof palmsData === 'object') {
+      const entries = Object.values(palmsData);
+      totalScanned = entries.filter((item) => item && (item.scanned || item.variety || item.bunches || item.pollCount)).length;
+      notesCount = entries.filter((item) => item && item.note && String(item.note).trim().length > 0).length;
+    } else if (typeof records !== 'undefined' && Array.isArray(records)) {
+      totalScanned = records.length;
+      notesCount = records.filter((r) => r && r.note && String(r.note).trim().length > 0).length;
+    }
+  } catch (_) {}
+
+  const remaining = totalCap > 0 ? Math.max(0, totalCap - totalScanned) : null;
+  const pct = totalCap > 0 ? Math.min(100, Math.round((totalScanned / totalCap) * 100)) : Math.min(100, farmupSessionScansCount * 5);
+  return { totalCap, totalScanned, remaining, notesCount, pct };
+}
+
+function refreshScanBottomWidgets() {
+  const isFr = document.documentElement.lang === 'fr';
+  const isOnline = typeof navigator === 'undefined' ? true : Boolean(navigator.onLine);
+
+  const pulseTitle = document.getElementById('pulseCardTitle');
+  const btnDash = document.getElementById('btnJumpDashboard');
+  const lblSession = document.getElementById('lblSessionScannedCount');
+  const lblRemaining = document.getElementById('lblRemainingPalmsCount');
+  const alertsTitle = document.getElementById('alertsCardTitle');
+  const footerSync = document.getElementById('footerSyncInfo');
+  const footerBrand = document.getElementById('footerBrandInfo');
+
+  if (pulseTitle) pulseTitle.textContent = isFr ? '⚡ Activité & progression' : '⚡ نشاط الجلسة والتقدّم الميداني';
+  if (btnDash) btnDash.textContent = isFr ? '📊 Tableau de bord' : '📊 لوحة التحكم';
+  if (lblSession) lblSession.textContent = isFr ? 'Scannés (session)' : 'ممسوح في الجلسة';
+  if (lblRemaining) lblRemaining.textContent = isFr ? 'Non scannés' : 'متبقي غير ممسوح';
+  if (alertsTitle) alertsTitle.textContent = isFr ? '🚨 Alertes terrain & notes' : '🚨 تنبيهات الملاحظات والحالة';
+
+  if (footerSync) {
+    footerSync.textContent = isFr
+      ? (isOnline ? 'Supabase • Synchronisation active' : 'Supabase • Mode hors ligne')
+      : (isOnline ? 'Supabase • المزامنة نشطة' : 'Supabase • وضع أوفلاين');
+  }
+  if (footerBrand) {
+    footerBrand.textContent = isFr
+      ? 'FarmUp PWA • Gestion palmeraies'
+      : 'FarmUp PWA • إدارة ضيعات النخيل';
+  }
+
+  const sessionCountEl = document.getElementById('sessionScannedCount');
+  const remainingCountEl = document.getElementById('remainingPalmsCount');
+  const progressBarEl = document.getElementById('sessionProgressBar');
+  const miniListEl = document.getElementById('scanRecentMiniList');
+  const alertsChipsEl = document.getElementById('scanAlertsChips');
+
+  const stats = computeFarmTotalsFromState();
+  if (sessionCountEl) sessionCountEl.textContent = String(farmupSessionScansCount);
+  if (remainingCountEl) remainingCountEl.textContent = stats.remaining === null ? '—' : String(stats.remaining);
+  if (progressBarEl) progressBarEl.style.width = `${stats.pct}%`;
+
+  if (miniListEl) {
+    if (farmupSessionRecent.length === 0) {
+      miniListEl.innerHTML = `<div style="font-size:12px;color:var(--text-light)">${
+        isFr ? 'Aucun scan récent dans cette session.' : 'لا توجد عمليات مسح مسجلة في هذه الجلسة بعد.'
+      }</div>`;
+    } else {
+      miniListEl.innerHTML = farmupSessionRecent.map((item) => `
+        <button type="button" class="recent-mini-item" onclick="if(typeof simulateScan==='function'){simulateScan('${escapeFarmupHtml(item.code)}');}">
+          <span><strong>${escapeFarmupHtml(item.code)}</strong>${item.meta ? ` • ${escapeFarmupHtml(item.meta)}` : ''}</span>
+          <span style="color:var(--text-light);font-weight:700">${escapeFarmupHtml(item.time)}</span>
+        </button>
+      `).join('');
+    }
+  }
+
+  if (alertsChipsEl) {
+    const netChip = isOnline
+      ? `<span class="alert-chip ok">${isFr ? '🟢 Connexion active' : '🟢 الاتصال نشط'}</span>`
+      : `<span class="alert-chip">${isFr ? '🟠 File d’attente locale' : '🟠 حفظ محلي بانتظار الشبكة'}</span>`;
+    const notesChip = stats.notesCount > 0
+      ? `<span class="alert-chip">${isFr ? `📝 ${stats.notesCount} palmier(s) avec note` : `📝 ${stats.notesCount} نخلة عليها ملاحظة`}</span>`
+      : `<span class="alert-chip ok">${isFr ? '✅ Aucune alerte note' : '✅ لا توجد تنبيهات ملاحظات'}</span>`;
+    alertsChipsEl.innerHTML = netChip + notesChip;
+  }
+}
+
+function hookScanSyncObservers() {
+  const lastCodeEl = document.getElementById('lastScannedCode');
+  const lastDetailsEl = document.getElementById('lastScannedDetails');
+  if (lastCodeEl && typeof MutationObserver !== 'undefined') {
+    let prevCode = '';
+    const obs = new MutationObserver(() => {
+      const currentCode = (lastCodeEl.textContent || '').trim();
+      if (currentCode && currentCode !== prevCode) {
+        prevCode = currentCode;
+        const details = (lastDetailsEl && lastDetailsEl.textContent || '').trim();
+        recordScanInBottomPulse(currentCode, details);
+      } else {
+        refreshScanBottomWidgets();
+      }
+    });
+    obs.observe(lastCodeEl, { childList: true, characterData: true, subtree: true });
+  }
+
+  const htmlEl = document.documentElement;
+  if (htmlEl && typeof MutationObserver !== 'undefined') {
+    const langObs = new MutationObserver(() => {
+      updateLiveConnectionBadge();
+      refreshScanBottomWidgets();
+    });
+    langObs.observe(htmlEl, { attributes: true, attributeFilter: ['lang', 'dir'] });
+  }
+}
+
 function updateLiveConnectionBadge() {
   const pill = document.getElementById('liveNetStatusBadge');
   const textEl = document.getElementById('liveNetStatusText');
@@ -680,6 +965,7 @@ function triggerLiquidLogin() {
     setTimeout(() => {
       handleLogin();
       updateLiveConnectionBadge();
+      refreshScanBottomWidgets();
       wave.classList.remove('active');
       wave.classList.add('exit-left');
       setTimeout(() => wave.classList.remove('exit-left'), 500);
@@ -689,11 +975,15 @@ function triggerLiquidLogin() {
   if (typeof handleLogin === 'function') {
     handleLogin();
     updateLiveConnectionBadge();
+    refreshScanBottomWidgets();
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   updateLiveConnectionBadge();
+  hookScanSyncObservers();
+  refreshScanBottomWidgets();
+
   const wave = document.getElementById('liquidLoginWave');
   const loginScreen = document.getElementById('loginScreen');
   if (wave && loginScreen && getComputedStyle(loginScreen).display !== 'none') {
@@ -708,8 +998,14 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-window.addEventListener('online', updateLiveConnectionBadge);
-window.addEventListener('offline', updateLiveConnectionBadge);
+window.addEventListener('online', () => {
+  updateLiveConnectionBadge();
+  refreshScanBottomWidgets();
+});
+window.addEventListener('offline', () => {
+  updateLiveConnectionBadge();
+  refreshScanBottomWidgets();
+});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
