@@ -252,6 +252,38 @@ function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
 }
 
+// ===== ODOMETER & INK MOTION HELPERS =====
+function animateNumberEl(el, nextText, useInk = false) {
+  if (!el) return;
+  const valStr = String(nextText);
+  const animClass = useInk ? 'ink-odometer' : 'odometer-roll';
+  if (el.textContent === valStr && el.classList.contains(animClass)) return;
+
+  el.textContent = valStr;
+  el.classList.remove('odometer-roll', 'ink-odometer');
+  void el.offsetWidth;
+  el.classList.add(animClass);
+}
+
+function pulseOdometerContainers() {
+  document.querySelectorAll('.farm-tonage-main, .stat-value').forEach((el) => {
+    el.classList.remove('ink-odometer');
+    void el.offsetWidth;
+    el.classList.add('ink-odometer');
+  });
+}
+
+function buildCheckmarkSvgHtml() {
+  return `
+    <span class="farmup-check-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <circle class="farmup-check-circle" cx="12" cy="12" r="9.5"></circle>
+        <path class="farmup-check-tick" d="M7.8 12.4l2.8 2.8 5.8-6.2"></path>
+      </svg>
+    </span>
+  `;
+}
+
 function applyLanguageUI() {
   const cfg = I18N[currentLang] || I18N.ar;
   document.documentElement.lang = cfg.lang;
@@ -434,9 +466,23 @@ function applyLanguageUI() {
   }
 }
 
-function toggleLanguage() {
+function toggleLanguage(ev) {
   currentLang = currentLang === 'ar' ? 'fr' : 'ar';
   localStorage.setItem('farmup_lang', currentLang);
+
+  const wipeTargets = [document.getElementById('mainApp'), document.getElementById('loginScreen')].filter(Boolean);
+  wipeTargets.forEach((target) => {
+    if (getComputedStyle(target).display === 'none') return;
+    const rect = target.getBoundingClientRect();
+    const x = ev && typeof ev.clientX === 'number' ? `${ev.clientX - rect.left}px` : '50%';
+    const y = ev && typeof ev.clientY === 'number' ? `${ev.clientY - rect.top}px` : '24px';
+    target.style.setProperty('--wipe-x', x);
+    target.style.setProperty('--wipe-y', y);
+    target.classList.remove('ink-wipe-active');
+    void target.offsetWidth;
+    target.classList.add('ink-wipe-active');
+  });
+
   applyLanguageUI();
 }
 
@@ -523,8 +569,8 @@ function renderScanBottomPanels() {
   if (btnDash) btnDash.textContent = isFr ? '📊 Tableau de bord' : '📊 لوحة التحكم';
   if (lblSession) lblSession.textContent = isFr ? 'Enregistrés (session)' : 'مسجّل في الجلسة';
   if (lblRemaining) lblRemaining.textContent = isFr ? 'Non scannés' : 'متبقي غير ممسوح';
-  if (sessionCountEl) sessionCountEl.textContent = String(sessionSavedCount);
-  if (remainingCountEl) remainingCountEl.textContent = String(remaining);
+  if (sessionCountEl) animateNumberEl(sessionCountEl, sessionSavedCount, false);
+  if (remainingCountEl) animateNumberEl(remainingCountEl, remaining, false);
   if (progressBarEl) progressBarEl.style.width = `${pct}%`;
 
   if (miniListEl) {
@@ -1337,6 +1383,7 @@ function switchTab(tab) {
   }
   if (tab === 'dashboard') {
     refreshDashboard();
+    pulseOdometerContainers();
     if (isAdmin()) {
       fetchAllWorkersPresence();
     }
@@ -1387,10 +1434,10 @@ function simulateScan(code) {
 }
 
 function renderBunchUI() {
-  document.getElementById('totalBunchesCount').textContent = String(totalBunches);
-  document.getElementById('count_r1_2').textContent = String(bunchRanges.r1_2);
-  document.getElementById('count_r2_5').textContent = String(bunchRanges.r2_5);
-  document.getElementById('count_r5_8').textContent = String(bunchRanges.r5_8);
+  animateNumberEl(document.getElementById('totalBunchesCount'), totalBunches, true);
+  animateNumberEl(document.getElementById('count_r1_2'), bunchRanges.r1_2, false);
+  animateNumberEl(document.getElementById('count_r2_5'), bunchRanges.r2_5, false);
+  animateNumberEl(document.getElementById('count_r5_8'), bunchRanges.r5_8, false);
 
   const distributed = bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8;
   const noteEl = document.getElementById('bunchDistributionNote');
@@ -1465,7 +1512,7 @@ function processScannedCode(code, fallbackParcel = '', fallbackNum = '') {
   document.getElementById('palmLineInput').value = lineVal;
   document.getElementById('palmNumberInput').value = numVal;
   document.getElementById('currentPalmCode').textContent = code;
-  document.getElementById('pollCount').textContent = String(pollCount);
+  animateNumberEl(document.getElementById('pollCount'), pollCount, false);
   backToFourBoxes();
   renderBunchUI();
   document.getElementById('palmFormCard').style.display = 'block';
@@ -1502,7 +1549,7 @@ function updateRangeCount(rangeKey, delta) {
 
 function updatePollCount(delta) {
   pollCount = Math.max(0, pollCount + delta);
-  document.getElementById('pollCount').textContent = pollCount;
+  animateNumberEl(document.getElementById('pollCount'), pollCount, false);
   updateFourBoxesStatus();
 }
 
@@ -1576,7 +1623,7 @@ async function savePalmRecord() {
   document.getElementById('palmFormCard').style.display = 'none';
   currentPalmCode = '';
 
-  showToast('Enregistré ✓');
+  showToast('Enregistré', true);
 
   if (isUrgentPalmNote(record.note)) {
     showFarmUpNotification(
@@ -1636,7 +1683,7 @@ function editLastScanned() {
   totalBunches = Math.max(r.totalBunches || 0, bunchRanges.r1_2 + bunchRanges.r2_5 + bunchRanges.r5_8);
   pollCount = r.pollCount || 0;
   document.getElementById('currentPalmCode').textContent = r.code;
-  document.getElementById('pollCount').textContent = String(pollCount);
+  animateNumberEl(document.getElementById('pollCount'), pollCount, false);
   document.getElementById('palmVariety').value = r.variety || 'مجهول';
   document.getElementById('palmNet').value = r.net || 'كاينة شبكة';
   document.getElementById('palmPollination').value = r.pollination || 'ملقحة';
@@ -1880,7 +1927,7 @@ function refreshDashboard() {
   document.getElementById('farmTonageBanner').innerHTML = `
     <div>
       <div class="farm-tonage-sub">${currentLang === 'fr' ? `Tonnage total • Capacité ${totalFarmCapacity} (${sortedParcelNames.length} parcelles)` : `إجمالي طوناج الضيعة • سعة ${totalFarmCapacity} نخلة (${sortedParcelNames.length} قطع)`}</div>
-      <div class="farm-tonage-main">${farmTonage} ${t('tonUnit')} <span style="font-size:15px;font-weight:600">(${totalKg.toFixed(1)} ${t('kgUnit')})</span></div>
+      <div class="farm-tonage-main"><span class="ink-odometer">${farmTonage} ${t('tonUnit')}</span> <span style="font-size:15px;font-weight:600">(${totalKg.toFixed(1)} ${t('kgUnit')})</span></div>
     </div>
     <div class="farm-tonage-pills">
       <span class="tonage-pill">${currentLang === 'fr' ? 'Avancement' : 'نسبة المسح'}: ${farmCompletionPct}%</span>
@@ -1891,22 +1938,22 @@ function refreshDashboard() {
 
   document.getElementById('statsGrid').innerHTML = `
     <div class="stat-card">
-      <div class="stat-value">${farmTonage} ${t('tonUnit')}</div>
+      <div class="stat-value ink-odometer">${farmTonage} ${t('tonUnit')}</div>
       <div class="stat-sub">${totalKg.toFixed(1)} ${t('kgUnit')}</div>
       <div class="stat-label">${currentLang === 'fr' ? 'Tonnage total' : 'طوناج الضيعة الإجمالي'}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-value">${totalScannedPalms} / ${totalFarmCapacity}</div>
+      <div class="stat-value odometer-roll">${totalScannedPalms} / ${totalFarmCapacity}</div>
       <div class="stat-sub">${farmCompletionPct}%</div>
       <div class="stat-label">${currentLang === 'fr' ? 'Palmiers scannés' : 'النخيل الممسوحة'}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-value">${totalBunchesSum}</div>
+      <div class="stat-value ink-odometer">${totalBunchesSum}</div>
       <div class="stat-sub">${rangeTotals.r1_2 + rangeTotals.r2_5 + rangeTotals.r5_8}</div>
       <div class="stat-label">${currentLang === 'fr' ? 'Total régimes' : 'مجموع العراجين'}</div>
     </div>
     <div class="stat-card">
-      <div class="stat-value">${unscannedPalms}</div>
+      <div class="stat-value odometer-roll">${unscannedPalms}</div>
       <div class="stat-sub">${pendingCount > 0 ? pendingCount : '0'}</div>
       <div class="stat-label">${currentLang === 'fr' ? 'Restants' : 'نخيل متبقية للمسح'}</div>
     </div>
@@ -2557,11 +2604,18 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   });
 });
 
-// ===== TOAST =====
-function showToast(msg) {
+// ===== TOAST WITH CHECKMARK DRAW =====
+function showToast(msg, withCheck = false) {
   const toast = document.getElementById('toast');
   if (!toast) return;
-  toast.textContent = msg;
+  const cleanMsg = String(msg).replace(/\s*✓\s*$/, '').trim();
+  if (withCheck) {
+    toast.innerHTML = `${buildCheckmarkSvgHtml()}<span>${cleanMsg}</span>`;
+  } else {
+    toast.textContent = msg;
+  }
+  toast.classList.remove('show');
+  void toast.offsetWidth;
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 1800);
 }
