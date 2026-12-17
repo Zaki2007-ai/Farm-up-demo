@@ -1,4 +1,4 @@
-const CACHE_NAME = 'farmup-v3';
+const CACHE_NAME = 'farmup-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -59,6 +59,56 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       });
+    })
+  );
+});
+
+// ===== WEB PUSH NOTIFICATIONS (WORKS EVEN WHEN APP IS CLOSED) =====
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'FarmUp',
+    body: 'تنبيه جديد من ضيعة النخيل',
+    url: './'
+  };
+
+  if (event.data) {
+    try {
+      const data = event.data.json();
+      payload = {
+        title: data.title || payload.title,
+        body: data.body || payload.body,
+        url: data.url || './'
+      };
+    } catch (e) {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: './icon.png',
+      badge: './icon.png',
+      vibrate: [200, 100, 200],
+      data: { url: payload.url }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || './';
+
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(self.location.origin) && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (clients.openWindow) {
+        return clients.openWindow(targetUrl);
+      }
     })
   );
 });
