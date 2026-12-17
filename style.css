@@ -447,3 +447,124 @@ direction:ltr;text-align:left;background:var(--surface);color:var(--text);
 @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .card{animation:fadeIn .3s ease}
 .scan-item{animation:fadeIn .2s ease}
+
+/* ===== ODOMETER, INK WIPE & CHECKMARK DRAW ===== */
+@keyframes odometerRoll {
+  0% {
+    opacity: 0.25;
+    transform: translateY(68%) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-8%) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes inkNumberBleed {
+  0% {
+    clip-path: circle(0% at 50% 50%);
+    filter: brightness(1.18);
+  }
+  60% {
+    clip-path: circle(85% at 50% 50%);
+    filter: brightness(1.05);
+  }
+  100% {
+    clip-path: circle(150% at 50% 50%);
+    filter: brightness(1);
+  }
+}
+
+@keyframes darkModeInkWipe {
+  0% {
+    clip-path: circle(0% at var(--wipe-x, 50%) var(--wipe-y, 24px));
+    opacity: 0.85;
+  }
+  100% {
+    clip-path: circle(165% at var(--wipe-x, 50%) var(--wipe-y, 24px));
+    opacity: 1;
+  }
+}
+
+@keyframes checkmarkCircleDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes checkmarkTickDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.odometer-roll {
+  display: inline-block;
+  will-change: transform, opacity;
+  animation: odometerRoll 0.34s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.ink-odometer {
+  position: relative;
+  display: inline-block;
+  will-change: clip-path, transform;
+  animation: odometerRoll 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) both,
+             inkNumberBleed 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ink-wipe-active {
+  will-change: clip-path, opacity;
+  animation: darkModeInkWipe 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.farmup-check-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin-inline-end: 6px;
+}
+
+.farmup-check-badge svg {
+  width: 22px;
+  height: 22px;
+  overflow: visible;
+}
+
+.farmup-check-circle {
+  stroke: currentColor;
+  stroke-width: 2.4;
+  fill: none;
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: checkmarkCircleDraw 0.32s ease-out forwards;
+}
+
+.farmup-check-tick {
+  stroke: currentColor;
+  stroke-width: 2.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: checkmarkTickDraw 0.24s ease-out 0.22s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .odometer-roll,
+  .ink-odometer,
+  .ink-wipe-active,
+  .farmup-check-circle,
+  .farmup-check-tick {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    clip-path: none !important;
+  }
+}
