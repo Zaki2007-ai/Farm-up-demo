@@ -1,6 +1,8 @@
 // ===== SUPABASE CONFIG =====
 const SUPABASE_URL = 'https://oeqscnccppwfspmdljfc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_9VgclH4DKBXolz2BG5IJqQ_IhrjZ1Qh';
+const WEB_PUSH_PUBLIC_KEY = '';
+const WEB_PUSH_SUBSCRIPTIONS_TABLE = 'admin_push_subscriptions';
 
 const sbHeaders = {
   'apikey': SUPABASE_KEY,
@@ -906,11 +908,86 @@ async function upsertPalmToSupabase(record) {
   return await res.json();
 }
 
-// ===== LOCAL NOTIFICATIONS VIA SERVICE WORKER =====
+// ===== LOCAL & WEB PUSH NOTIFICATIONS VIA SERVICE WORKER =====
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function savePushSubscriptionToSupabase(subscription) {
+  if (!currentUser || !isAdmin() || !subscription) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+
+  const subJson = subscription.toJSON ? subscription.toJSON() : subscription;
+  const endpoint = subJson.endpoint || subscription.endpoint || '';
+  if (!endpoint) return false;
+
+  const payload = {
+    endpoint: endpoint,
+    admin_email: currentUser.email,
+    admin_name: currentUser.name,
+    subscription: subJson,
+    user_agent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+    updated_at: new Date().toISOString()
+  };
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${WEB_PUSH_SUBSCRIPTIONS_TABLE}?on_conflict=endpoint`, {
+      method: 'POST',
+      headers: {
+        ...sbHeaders,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(payload)
+    });
+    return res.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function subscribeAdminToPush(forcePrompt = false) {
+  if (!currentUser || !isAdmin()) return null;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  if (!WEB_PUSH_PUBLIC_KEY) return null;
+
+  try {
+    let permission = 'Notification' in window ? Notification.permission : 'denied';
+    if (permission === 'default' && forcePrompt) {
+      permission = await Notification.requestPermission();
+    }
+    if (permission !== 'granted') return null;
+
+    const reg = await navigator.serviceWorker.ready;
+    let subscription = await reg.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(WEB_PUSH_PUBLIC_KEY)
+      });
+    }
+
+    await savePushSubscriptionToSupabase(subscription);
+    return subscription;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function requestFarmUpNotificationPermission() {
   if (!('Notification' in window)) return 'unsupported';
   const perm = await Notification.requestPermission();
   if (perm === 'granted') {
+    if (isAdmin()) {
+      await subscribeAdminToPush(true);
+    }
     await showFarmUpNotification(
       currentLang === 'fr' ? 'Notifications activées' : 'تم تفعيل إشعارات FarmUp',
       currentLang === 'fr'
@@ -1278,6 +1355,7 @@ function startPresenceLoop() {
       if (!currentUser || document.hidden || !isAdmin()) return;
       if (document.getElementById('tab-dashboard')?.classList.contains('active')) {
         fetchAllWorkersPresence();
+        checkAndNotifyAdminForWorkerLogins().catch(() => {});
       }
     }, 30000);
   } else {
@@ -1294,6 +1372,172 @@ function stopPresenceLoop() {
     clearInterval(presenceTimer);
     presenceTimer = null;
   }
+}
+
+// ===== ADMIN LOGIN + LOCATION ALERTS FOR NON-ADMIN USERS =====
+const ADMIN_SEEN_ALERTS_KEY = 'farmup_admin_seen_login_alerts';
+const LOCAL_LOGIN_ALERTS_KEY = 'farmup_local_login_alerts';
+
+function getLocalLoginAlerts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LOCAL_LOGIN_ALERTS_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLocalLoginAlerts(list) {
+  localStorage.setItem(LOCAL_LOGIN_ALERTS_KEY, JSON.stringify((list || []).slice(0, 100)));
+}
+
+function getSeenAlertIds() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ADMIN_SEEN_ALERTS_KEY) || '[]');
+    return new Set(Array.isArray(raw) ? raw : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function markAlertIdsSeen(ids) {
+  const seen = getSeenAlertIds();
+  (ids || []).forEach(id => seen.add(String(id)));
+  localStorage.setItem(ADMIN_SEEN_ALERTS_KEY, JSON.stringify([...seen].slice(-200)));
+}
+
+async function recordNonAdminLoginAlert() {
+  if (!currentUser || isAdmin()) return;
+
+  const loc = await requestCurrentPositionOnce();
+  const nowIso = new Date().toISOString();
+  const alertId = `${currentUser.email}_${Date.now()}`;
+  const locText = loc
+    ? `${loc.latitude}, ${loc.longitude} (±${loc.accuracy || 0}m)`
+    : (currentLang === 'fr' ? 'Position indisponible' : 'الموقع غير متاح');
+
+  const alertEntry = {
+    id: alertId,
+    email: currentUser.email,
+    name: currentUser.name,
+    role: currentUser.role || 'worker',
+    latitude: loc ? loc.latitude : null,
+    longitude: loc ? loc.longitude : null,
+    accuracy: loc ? loc.accuracy : null,
+    location_label: locText,
+    logged_in_at: nowIso
+  };
+
+  const existingLocal = getLocalLoginAlerts();
+  existingLocal.unshift(alertEntry);
+  saveLocalLoginAlerts(existingLocal);
+
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/worker_login_alerts`, {
+        method: 'POST',
+        headers: {
+          ...sbHeaders,
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify(alertEntry)
+      });
+    } catch (e) {}
+  }
+}
+
+async function checkAndNotifyAdminForWorkerLogins() {
+  if (!currentUser || !isAdmin()) return;
+
+  let remoteAlerts = [];
+  if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/worker_login_alerts?select=*&order=logged_in_at.desc&limit=30`, {
+        headers: sbHeaders
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows)) remoteAlerts = rows;
+      }
+    } catch (e) {}
+  }
+
+  const localAlerts = getLocalLoginAlerts();
+  const mergedMap = new Map();
+  [...remoteAlerts, ...localAlerts].forEach(item => {
+    if (!item || item.email === currentUser.email || item.role === 'admin') return;
+    const key = item.id || `${item.email}_${item.logged_in_at}`;
+    if (!mergedMap.has(key)) {
+      mergedMap.set(key, { ...item, id: key });
+    }
+  });
+
+  const nonAdminAlerts = [...mergedMap.values()].sort(
+    (a, b) => new Date(b.logged_in_at || 0) - new Date(a.logged_in_at || 0)
+  );
+
+  renderAdminLoginAlertsBanner(nonAdminAlerts.slice(0, 5));
+
+  const seenIds = getSeenAlertIds();
+  const unseen = nonAdminAlerts.filter(a => !seenIds.has(String(a.id)));
+  if (!unseen.length) return;
+
+  markAlertIdsSeen(unseen.map(a => a.id));
+
+  if ('Notification' in window && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (e) {}
+  }
+
+  const latest = unseen[0];
+  const locSummary = (latest.latitude != null && latest.longitude != null)
+    ? `${latest.latitude}, ${latest.longitude}`
+    : (latest.location_label || (currentLang === 'fr' ? 'Position inconnue' : 'موقع غير محدد'));
+
+  const title = unseen.length > 1
+    ? (currentLang === 'fr' ? `${unseen.length} connexions d'équipe` : `${unseen.length} عمليات دخول جديدة للعمال`)
+    : (currentLang === 'fr' ? `Connexion : ${latest.name}` : `دخول جديد: ${latest.name}`);
+
+  const body = currentLang === 'fr'
+    ? `${latest.name} (${latest.email}) est connecté • Position: ${locSummary}`
+    : `${latest.name} (${latest.email}) دخل الآن • الموقع: ${locSummary}`;
+
+  await showFarmUpNotification(title, body);
+  showToast(title, true);
+}
+
+function renderAdminLoginAlertsBanner(alerts) {
+  if (!isAdmin()) return;
+  const presenceCard = document.getElementById('presenceCardTitle')?.closest('.card');
+  if (!presenceCard) return;
+
+  let box = document.getElementById('adminLoginAlertsBox');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'adminLoginAlertsBox';
+    box.style.marginBottom = '12px';
+    presenceCard.insertBefore(box, document.getElementById('presenceListSection'));
+  }
+
+  if (!alerts || !alerts.length) {
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML = alerts.map(a => {
+    const timeStr = a.logged_in_at
+      ? new Date(a.logged_in_at).toLocaleTimeString(currentLang === 'fr' ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
+      : '-';
+    const mapHtml = (a.latitude != null && a.longitude != null)
+      ? `<a href="https://maps.google.com/?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener" style="color:var(--palm-green);font-weight:700;text-decoration:underline">${a.latitude}, ${a.longitude}</a>`
+      : `<span>${a.location_label || '-'}</span>`;
+
+    return `
+      <div class="alert-pill" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span>🔔 <strong>${a.name}</strong> (${a.email}) • ${mapHtml}</span>
+        <span style="font-size:11px;opacity:0.85">${timeStr}</span>
+      </div>
+    `;
+  }).join('');
 }
 
 // ===== AUTH & ROLE VISIBILITY =====
@@ -1356,6 +1600,14 @@ function showApp() {
   restoreLastScanned();
   renderScanBottomPanels();
   startPresenceLoop();
+
+  if (!isAdmin()) {
+    recordNonAdminLoginAlert().catch(() => {});
+  } else {
+    subscribeAdminToPush(false).catch(() => {});
+    checkAndNotifyAdminForWorkerLogins().catch(() => {});
+  }
+
   flushPendingQueue().then(() => syncFromSupabase());
   handlePendingPalmAfterAuth();
 }
@@ -1385,7 +1637,9 @@ function switchTab(tab) {
     refreshDashboard();
     pulseOdometerContainers();
     if (isAdmin()) {
+      subscribeAdminToPush(false).catch(() => {});
       fetchAllWorkersPresence();
+      checkAndNotifyAdminForWorkerLogins().catch(() => {});
     }
     flushPendingQueue().then(() => syncFromSupabase());
   }
@@ -2629,6 +2883,10 @@ window.addEventListener('online', () => {
   if (!currentUser) return;
   if (!isAdmin()) {
     pushWorkerPresence(true).catch(() => {});
+    recordNonAdminLoginAlert().catch(() => {});
+  } else {
+    subscribeAdminToPush(false).catch(() => {});
+    checkAndNotifyAdminForWorkerLogins().catch(() => {});
   }
   flushPendingQueue().then(() => syncFromSupabase());
 });
