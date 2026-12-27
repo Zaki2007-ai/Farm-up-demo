@@ -1,7 +1,8 @@
-const CACHE_NAME = 'farmup-v4';
+const CACHE_NAME = 'farmup-v5';
 const ASSETS = [
   './',
   './index.html',
+  './style.css',
   './app.js',
   './manifest.json',
   './icon.png'
@@ -58,7 +59,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
         return response;
-      });
+      }).catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
     })
   );
 });

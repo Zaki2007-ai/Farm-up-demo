@@ -568,3 +568,82 @@ direction:ltr;text-align:left;background:var(--surface);color:var(--text);
     clip-path: none !important;
   }
 }
+
+/* ===== PHASE 1 PROFESSIONAL POLISH ===== */
+.sync-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.swatch.warn {
+  background: #D97706;
+  border-color: #B45309;
+}
+
+.swatch.alert {
+  background: var(--danger);
+  border-color: var(--danger-hover);
+}
+
+.palm-sq.scanned.status-warn {
+  background: #D97706;
+  color: #FFFFFF;
+  border-color: #B45309;
+}
+
+.palm-sq.scanned.status-alert {
+  background: var(--danger);
+  color: #FFFFFF;
+  border-color: var(--danger-hover);
+}
+
+.qr-gen-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.qr-gen-actions .btn-primary {
+  flex: 1 1 180px;
+}
+
+.qr-gen-actions .btn-secondary {
+  flex: 0 1 auto;
+}
+
+.confirm-modal {
+  max-width: 400px;
+}
+
+.confirm-modal-msg {
+  font-size: 14px;
+  color: var(--text);
+  margin-bottom: 18px;
+  line-height: 1.7;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn:focus-visible,
+.nav-tab:focus-visible,
+.palm-sq:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+

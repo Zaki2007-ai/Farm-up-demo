@@ -41,7 +41,7 @@ const I18N = {
     palmFormTitle: '🌴 معلومات وسجل النخلة',
     lblIdentifiantBadge: 'Identifiant / المعرّف',
     lblParcelInput: 'البارسيل (Parcel)',
-    lblLineInput: 'الخط / الخط (Ligne)',
+    lblLineInput: 'الخط (Ligne)',
     lblPalmNumInput: 'رقم النخلة',
     box1Title: '🧹 التنقية والشبكة',
     box1Sub: 'Nettoyage & Filet',
@@ -110,12 +110,19 @@ const I18N = {
     parcelGridTitle: '📦 إنتاج القطع وخريطة المربعات (رمادي = غير ممسوح ، أخضر = ممسوح)',
     lblLegendUnscanned: 'غير ممسوحة',
     lblLegendScanned: 'ممسوحة',
+    lblLegendWarn: 'ناقصة / غير ملقحة',
+    lblLegendAlert: 'تنبيه / ملاحظة',
+    syncNowLabel: 'مزامنة',
+    btnPrintQR: '🖨️ طباعة الملصقات',
+    confirmTitle: 'تأكيد الإجراء',
+    confirmCancel: 'إلغاء',
+    confirmOk: 'تأكيد',
     breakdownCardTitle: '🌿 توزيع الأصناف وحالة الخدمة والعراجين',
     workersCardTitle: '👷 إنتاج العمال وتنبيهات المتابعة',
     presenceCardTitle: '📡 حالة الاتصال وموقع العمال (En ligne / Localisation)',
     recentScansTitle: '🕐 آخر عمليات المسح',
     qrGenTitle: '🔳 مولّد رموز QR (للأدمن فقط - بدون الخط)',
-    qrGenDesc: 'يُولّد رموز QR للنخيل بدون الخ، ويُحدَّد الليي والبارسيل عند المسح وتعبئة المعلومات',
+    qrGenDesc: 'يُولّد رموز QR للنخيل بدون الخط، ويُحدَّد الخط والقطعة عند المسح وتعبئة المعلومات',
     lblQrParcel: 'البارسيل',
     qrNoPrefix: 'بدون بارسيل (رقم النخلة فقط)',
     lblQrStart: 'رقم البداية',
@@ -227,6 +234,13 @@ const I18N = {
     parcelGridTitle: '📦 Production par parcelle & grille (gris = non scanné, vert = scanné)',
     lblLegendUnscanned: 'Non scanné',
     lblLegendScanned: 'Scanné',
+    lblLegendWarn: 'Incomplet / non pollinisé',
+    lblLegendAlert: 'Alerte / note',
+    syncNowLabel: 'Sync',
+    btnPrintQR: '🖨️ Imprimer les étiquettes',
+    confirmTitle: 'Confirmation',
+    confirmCancel: 'Annuler',
+    confirmOk: 'Confirmer',
     breakdownCardTitle: '🌿 Variétés, entretien & régimes',
     workersCardTitle: '👷 Rendement ouvriers & alertes',
     presenceCardTitle: '📡 Présence en ligne & localisation des ouvriers',
@@ -252,6 +266,46 @@ const I18N = {
 
 function t(key) {
   return (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
+}
+
+// ===== SECURITY & UX HELPERS =====
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeJsArg(value) {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
+}
+
+function safeCoord(val) {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : null;
+}
+
+function hapticFeedback(ms = 30) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch (e) {}
+}
+
+function neutralizeCsvCell(value) {
+  const s = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return `'${s}`;
+  }
+  return s;
 }
 
 // ===== ODOMETER & INK MOTION HELPERS =====
@@ -421,6 +475,9 @@ function applyLanguageUI() {
   setText('parcelGridTitle', t('parcelGridTitle'));
   setText('lblLegendUnscanned', t('lblLegendUnscanned'));
   setText('lblLegendScanned', t('lblLegendScanned'));
+  setText('lblLegendWarn', t('lblLegendWarn'));
+  setText('lblLegendAlert', t('lblLegendAlert'));
+  setText('syncNowLabel', t('syncNowLabel'));
   setText('breakdownCardTitle', t('breakdownCardTitle'));
   setText('workersCardTitle', t('workersCardTitle'));
   setText('presenceCardTitle', t('presenceCardTitle'));
@@ -434,6 +491,7 @@ function applyLanguageUI() {
   setText('lblQrStart', t('lblQrStart'));
   setText('lblQrCount', t('lblQrCount'));
   setText('btnGenQR', t('btnGenQR'));
+  setText('btnPrintQR', t('btnPrintQR'));
 
   setText('addParcelModalTitle', t('addParcelModalTitle'));
   setText('lblNewParcelName', t('lblNewParcelName'));
@@ -442,6 +500,9 @@ function applyLanguageUI() {
   setText('btnConfirmAddParcel', t('btnConfirmAddParcel'));
   setText('summaryModalTitle', t('summaryModalTitle'));
   setText('btnCopySummary', t('btnCopySummary'));
+  setText('confirmActionTitle', t('confirmTitle'));
+  setText('confirmCancelBtn', t('confirmCancel'));
+  setText('confirmOkBtn', t('confirmOk'));
 
   if (activeStepBox) {
     const titles = {
@@ -558,6 +619,12 @@ function renderScanBottomPanels() {
   const pct = totalCap > 0 ? Math.min(100, Math.round((totalScanned / totalCap) * 100)) : 0;
   const pendingCount = Array.isArray(data.pendingQueue) ? data.pendingQueue.length : 0;
 
+  const pendingBadgeEl = document.getElementById('pendingSyncBadge');
+  if (pendingBadgeEl) {
+    pendingBadgeEl.textContent = String(pendingCount);
+    pendingBadgeEl.style.display = pendingCount > 0 ? 'inline-flex' : 'none';
+  }
+
   const pulseTitle = document.getElementById('pulseCardTitle');
   const btnDash = document.getElementById('btnJumpDashboard');
   const lblSession = document.getElementById('lblSessionScannedCount');
@@ -583,15 +650,17 @@ function renderScanBottomPanels() {
       }</div>`;
     } else {
       miniListEl.innerHTML = recentItems.map(item => {
-        const safeCode = String(item.code || '').replace(/'/g, "\\'");
+        const jsCode = escapeHtml(escapeJsArg(item.code || ''));
+        const jsParcel = escapeHtml(escapeJsArg(item.parcel || 'P1'));
+        const jsNum = escapeHtml(escapeJsArg(item.palmNumber || ''));
         const locStr = [item.parcel, item.line, item.palmNumber ? `#${item.palmNumber}` : ''].filter(Boolean).join(' • ');
         const timeStr = item.timestamp
           ? new Date(item.timestamp).toLocaleTimeString(isFr ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
           : '';
         return `
-          <button type="button" class="recent-mini-item" onclick="openPalmEditor('${safeCode}','${String(item.parcel || 'P1').replace(/'/g, "\\'")}','${String(item.palmNumber || '').replace(/'/g, "\\'")}')">
-            <span><strong>${item.code}</strong>${locStr ? ` • ${locStr}` : ''}</span>
-            <span style="color:var(--text-light);font-weight:700">${Number(item.weight || 0).toFixed(1)} ${t('kgUnit')} • ${timeStr}</span>
+          <button type="button" class="recent-mini-item" onclick="openPalmEditor('${jsCode}','${jsParcel}','${jsNum}')">
+            <span><strong>${escapeHtml(item.code)}</strong>${locStr ? ` • ${escapeHtml(locStr)}` : ''}</span>
+            <span style="color:var(--text-light);font-weight:700">${Number(item.weight || 0).toFixed(1)} ${escapeHtml(t('kgUnit'))} • ${escapeHtml(timeStr)}</span>
           </button>
         `;
       }).join('');
@@ -831,13 +900,17 @@ function parseMetaFromRow(row) {
     const mWorker = meta.match(/W:([^;|]+)/i);
     const mNote = meta.match(/NT:([^|]+)/i);
 
+    const safeDecode = (val) => {
+      try { return decodeURIComponent(val); } catch (e) { return val; }
+    };
+
     if (m1) r1_2 = parseInt(m1[1], 10) || 0;
     if (m2) r2_5 = parseInt(m2[1], 10) || 0;
     if (m3) r5_8 = parseInt(m3[1], 10) || 0;
-    if (mLine && mLine[1]) line = mLine[1].trim();
-    if (mNum && mNum[1]) palmNumber = mNum[1].trim();
-    if (mWorker && mWorker[1]) worker = mWorker[1].trim();
-    if (mNote && mNote[1]) note = decodeURIComponent(mNote[1].trim());
+    if (mLine && mLine[1]) line = safeDecode(mLine[1].trim());
+    if (mNum && mNum[1]) palmNumber = safeDecode(mNum[1].trim());
+    if (mWorker && mWorker[1]) worker = safeDecode(mWorker[1].trim());
+    if (mNote && mNote[1]) note = safeDecode(mNote[1].trim());
   }
 
   if (!r1_2 && !r2_5 && !r5_8 && Number(row.bunch_count) > 0) {
@@ -876,8 +949,12 @@ async function upsertPalmToSupabase(record) {
   const parcelPrefix = record.parcel || 'P1';
   const r = record.ranges || { r1_2: 0, r2_5: 0, r5_8: 0 };
   const totalB = Number(record.totalBunches || (r.r1_2 + r.r2_5 + r.r5_8) || 0);
-  const safeNote = encodeURIComponent((record.note || '').replace(/\|/g, ' ').slice(0, 240));
-  const encodedCleaning = `${record.cleaning}|R1_2:${r.r1_2};R2_5:${r.r2_5};R5_8:${r.r5_8};LN:${record.line || ''};PN:${record.palmNumber || ''};W:${record.worker || 'عامل'};NT:${safeNote}`;
+  const safeClean = String(record.cleaning || 'منقية').replace(/[|;]/g, ' ').trim();
+  const safeLine = encodeURIComponent(String(record.line || '').replace(/[|;]/g, ' ').trim());
+  const safeNum = encodeURIComponent(String(record.palmNumber || '').replace(/[|;]/g, ' ').trim());
+  const safeWorker = encodeURIComponent(String(record.worker || 'عامل').replace(/[|;]/g, ' ').trim());
+  const safeNote = encodeURIComponent(String(record.note || '').replace(/\|/g, ' ').slice(0, 240));
+  const encodedCleaning = `${safeClean}|R1_2:${r.r1_2};R2_5:${r.r2_5};R5_8:${r.r5_8};LN:${safeLine};PN:${safeNum};W:${safeWorker};NT:${safeNote}`;
 
   const payload = {
     palm_code: record.code,
@@ -1060,6 +1137,29 @@ async function flushPendingQueue() {
     }
   } finally {
     isFlushingQueue = false;
+    renderScanBottomPanels();
+  }
+}
+
+async function manualSyncNow() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showToast(currentLang === 'fr' ? 'Hors ligne — enregistré localement' : 'لا يوجد اتصال — البيانات محفوظة محلياً', false);
+    return;
+  }
+  const btn = document.getElementById('btnSyncNow');
+  if (btn) btn.disabled = true;
+  try {
+    await flushPendingQueue();
+    const ok = await syncFromSupabase();
+    renderScanBottomPanels();
+    if (ok) {
+      hapticFeedback(25);
+      showToast(currentLang === 'fr' ? 'Synchronisation terminée' : 'تمت المزامنة بنجاح', true);
+    } else {
+      showToast(currentLang === 'fr' ? 'Échec de synchronisation' : 'تعذّرت المزامنة حالياً', false);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -1326,12 +1426,14 @@ function renderPresenceSection(rows) {
   container.innerHTML = combined.map(r => {
     const online = isWorkerCurrentlyOnline(r);
     const statusBadge = online
-      ? `<span style="color:#15803d;font-weight:700">● En ligne</span>`
-      : `<span style="color:#b91c1c;font-weight:700">○ Hors ligne</span>`;
+      ? `<span style="color:#15803d;font-weight:700">● ${currentLang === 'fr' ? 'En ligne' : 'متصل'}</span>`
+      : `<span style="color:#b91c1c;font-weight:700">○ ${currentLang === 'fr' ? 'Hors ligne' : 'غير متصل'}</span>`;
 
-    const mapsLink = (r.latitude != null && r.longitude != null)
-      ? `<a href="https://maps.google.com/?q=${r.latitude},${r.longitude}" target="_blank" rel="noopener" style="font-size:12px;color:var(--palm-green);text-decoration:underline">${r.latitude}, ${r.longitude}</a>`
-      : `<span style="font-size:12px;color:var(--text-light)">${r.location_label || '-'}</span>`;
+    const lat = safeCoord(r.latitude);
+    const lng = safeCoord(r.longitude);
+    const mapsLink = (lat !== null && lng !== null)
+      ? `<a href="https://maps.google.com/?q=${encodeURIComponent(lat + ',' + lng)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--palm-green);text-decoration:underline">${lat}, ${lng}</a>`
+      : `<span style="font-size:12px;color:var(--text-light)">${escapeHtml(r.location_label || '-')}</span>`;
 
     const seenText = r.last_seen
       ? new Date(r.last_seen).toLocaleTimeString(currentLang === 'fr' ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
@@ -1339,9 +1441,9 @@ function renderPresenceSection(rows) {
 
     return `
       <div class="mini-box">
-        <div class="mini-box-title">👷 ${r.name} • ${statusBadge}</div>
+        <div class="mini-box-title">👷 ${escapeHtml(r.name)} • ${statusBadge}</div>
         <div class="mini-box-sub">📍 ${mapsLink}</div>
-        <div class="mini-box-sub">${currentLang === 'fr' ? 'Dernier signal' : 'آخر تحديث'}: ${seenText}</div>
+        <div class="mini-box-sub">${currentLang === 'fr' ? 'Dernier signal' : 'آخر تحديث'}: ${escapeHtml(seenText)}</div>
       </div>
     `;
   }).join('');
@@ -1527,14 +1629,16 @@ function renderAdminLoginAlertsBanner(alerts) {
     const timeStr = a.logged_in_at
       ? new Date(a.logged_in_at).toLocaleTimeString(currentLang === 'fr' ? 'fr-FR' : 'ar-MA', { hour: '2-digit', minute: '2-digit' })
       : '-';
-    const mapHtml = (a.latitude != null && a.longitude != null)
-      ? `<a href="https://maps.google.com/?q=${a.latitude},${a.longitude}" target="_blank" rel="noopener" style="color:var(--palm-green);font-weight:700;text-decoration:underline">${a.latitude}, ${a.longitude}</a>`
-      : `<span>${a.location_label || '-'}</span>`;
+    const lat = safeCoord(a.latitude);
+    const lng = safeCoord(a.longitude);
+    const mapHtml = (lat !== null && lng !== null)
+      ? `<a href="https://maps.google.com/?q=${encodeURIComponent(lat + ',' + lng)}" target="_blank" rel="noopener" style="color:var(--palm-green);font-weight:700;text-decoration:underline">${lat}, ${lng}</a>`
+      : `<span>${escapeHtml(a.location_label || '-')}</span>`;
 
     return `
       <div class="alert-pill" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span>🔔 <strong>${a.name}</strong> (${a.email}) • ${mapHtml}</span>
-        <span style="font-size:11px;opacity:0.85">${timeStr}</span>
+        <span>🔔 <strong>${escapeHtml(a.name)}</strong> (${escapeHtml(a.email)}) • ${mapHtml}</span>
+        <span style="font-size:11px;opacity:0.85">${escapeHtml(timeStr)}</span>
       </div>
     `;
   }).join('');
@@ -1808,7 +1912,7 @@ function updatePollCount(delta) {
 }
 
 // ===== SAVE PALM RECORD =====
-async function savePalmRecord() {
+async function savePalmRecord(stayInForm = false) {
   if (!currentPalmCode) return;
   const data = getData();
 
@@ -1849,6 +1953,12 @@ async function savePalmRecord() {
     timestamp: new Date().toISOString()
   };
 
+  Object.keys(data.parcels).forEach(pKey => {
+    if (pKey !== parcelPrefix && Array.isArray(data.parcels[pKey].records)) {
+      data.parcels[pKey].records = data.parcels[pKey].records.filter(r => r.code !== currentPalmCode);
+    }
+  });
+
   const existingIdx = data.parcels[parcelPrefix].records.findIndex(r => r.code === currentPalmCode);
   if (existingIdx >= 0) {
     data.parcels[parcelPrefix].records[existingIdx] = record;
@@ -1868,16 +1978,21 @@ async function savePalmRecord() {
   if (data.scans.length > 50) data.scans = data.scans.slice(0, 50);
 
   data.lastScanned = record;
-  sessionSavedCount += 1;
+  if (!stayInForm) {
+    sessionSavedCount += 1;
+  }
 
   saveData(data);
   enqueuePendingRecord(record);
   updateLastScanned(record);
   backToFourBoxes();
-  document.getElementById('palmFormCard').style.display = 'none';
-  currentPalmCode = '';
+  if (!stayInForm) {
+    document.getElementById('palmFormCard').style.display = 'none';
+    currentPalmCode = '';
+  }
 
-  showToast('Enregistré', true);
+  hapticFeedback(35);
+  showToast(currentLang === 'fr' ? 'Enregistré' : 'تم الحفظ', true);
 
   if (isUrgentPalmNote(record.note)) {
     showFarmUpNotification(
@@ -1902,7 +2017,7 @@ async function savePalmRecord() {
 function formatLocationMeta(r) {
   const parts = [];
   if (r.parcel) parts.push(`${currentLang === 'fr' ? 'Parcelle' : 'البارسيل'}: ${r.parcel}`);
-  if (r.line) parts.push(`${currentLang === 'fr' ? 'Ligne' : 'الليي'}: ${r.line}`);
+  if (r.line) parts.push(`${currentLang === 'fr' ? 'Ligne' : 'الخط'}: ${r.line}`);
   if (r.palmNumber) parts.push(`${currentLang === 'fr' ? 'N°' : 'النخلة'}: ${r.palmNumber}`);
   return parts.join(' • ');
 }
@@ -1914,7 +2029,7 @@ function updateLastScanned(record) {
   const loc = formatLocationMeta(record);
   const bCount = record.totalBunches || ((record.ranges?.r1_2 || 0) + (record.ranges?.r2_5 || 0) + (record.ranges?.r5_8 || 0));
   document.getElementById('lastScannedDetails').innerHTML =
-    `${loc ? loc + ' • ' : ''}${record.variety} • ${currentLang === 'fr' ? 'Régimes' : 'عراجين'}: ${bCount} • ${Number(record.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(record.weight)} ${t('tonUnit')})${record.note ? ' • 📝 ' + record.note : ''}`;
+    `${loc ? escapeHtml(loc) + ' • ' : ''}${escapeHtml(record.variety)} • ${currentLang === 'fr' ? 'Régimes' : 'عراجين'}: ${bCount} • ${Number(record.weight || 0).toFixed(1)} ${escapeHtml(t('kgUnit'))} (${kgToTonage(record.weight)} ${escapeHtml(t('tonUnit'))})${record.note ? ' • 📝 ' + escapeHtml(record.note) : ''}`;
 }
 
 function restoreLastScanned() {
@@ -1959,8 +2074,8 @@ function populateParcelFilterOptions(parcels) {
     const prev = sel.value || 'ALL';
     const allLabel = currentLang === 'fr' ? `Toutes parcelles (${sortedNames.length})` : `كل القطع (${sortedNames.length})`;
     const pPrefix = currentLang === 'fr' ? 'Parcelle' : 'القطعة';
-    sel.innerHTML = `<option value="ALL">${allLabel}</option>` +
-      sortedNames.map(n => `<option value="${n}">${pPrefix} ${n}</option>`).join('');
+    sel.innerHTML = `<option value="ALL">${escapeHtml(allLabel)}</option>` +
+      sortedNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(pPrefix)} ${escapeHtml(n)}</option>`).join('');
     sel.value = sortedNames.includes(prev) ? prev : 'ALL';
   }
 
@@ -1968,21 +2083,35 @@ function populateParcelFilterOptions(parcels) {
     const prevExp = expSel.value || 'ALL';
     const expAllLabel = t('parcelAll');
     const pPrefix = currentLang === 'fr' ? 'Parcelle' : 'القطعة';
-    expSel.innerHTML = `<option value="ALL">${expAllLabel}</option>` +
-      sortedNames.map(n => `<option value="${n}">${pPrefix} ${n}</option>`).join('');
+    expSel.innerHTML = `<option value="ALL">${escapeHtml(expAllLabel)}</option>` +
+      sortedNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(pPrefix)} ${escapeHtml(n)}</option>`).join('');
     expSel.value = sortedNames.includes(prevExp) ? prevExp : 'ALL';
   }
 }
 
+function getPalmSquareStatusClass(rec) {
+  if (!rec) return '';
+  const hasNote = Boolean(String(rec.note || '').trim());
+  if (isUrgentPalmNote(rec.note) || hasNote) return ' scanned status-alert';
+  const rng = rec.ranges || { r1_2: 0, r2_5: 0, r5_8: 0 };
+  const dist = Number(rng.r1_2 || 0) + Number(rng.r2_5 || 0) + Number(rng.r5_8 || 0);
+  const totalB = Number(rec.totalBunches || dist || 0);
+  const isUnpollinated = rec.pollination === 'غير ملقحة';
+  const isIncomplete = totalB === 0 || dist < totalB;
+  const isNoNet = rec.net === 'بلا شبكة';
+  if (isUnpollinated || isIncomplete || isNoNet) return ' scanned status-warn';
+  return ' scanned';
+}
+
 function mapRecordToSlotIndex(rec, capacity) {
   const rawNum = parseInt(String(rec.palmNumber || '').replace(/\D/g, ''), 10);
-  if (!isNaN(rawNum) && rawNum >= 1) {
-    return (rawNum - 1) % capacity;
+  if (!isNaN(rawNum) && rawNum >= 1 && rawNum <= capacity) {
+    return rawNum - 1;
   }
   const parsed = parseCodeParts(rec.code);
   const codeNum = parseInt(String(parsed.palmNumber || '').replace(/\D/g, ''), 10);
-  if (!isNaN(codeNum) && codeNum >= 1) {
-    return (codeNum - 1) % capacity;
+  if (!isNaN(codeNum) && codeNum >= 1 && codeNum <= capacity) {
+    return codeNum - 1;
   }
   return -1;
 }
@@ -2008,8 +2137,6 @@ function buildParcelSlots(parcelObj) {
     if (slotIdx >= 0 && !slots[slotIdx].scanned) {
       slots[slotIdx].scanned = true;
       slots[slotIdx].record = rec;
-    } else if (slotIdx >= 0 && slots[slotIdx].scanned) {
-      unmatched.push(rec);
     } else {
       unmatched.push(rec);
     }
@@ -2017,9 +2144,21 @@ function buildParcelSlots(parcelObj) {
 
   unmatched.forEach(rec => {
     const emptySlot = slots.find(s => !s.scanned);
-    if (emptySlot) {
+    const parsedNum = parseInt(String(rec.palmNumber || parseCodeParts(rec.code).palmNumber || '').replace(/\D/g, ''), 10);
+    if (emptySlot && (isNaN(parsedNum) || parsedNum <= capacity)) {
       emptySlot.scanned = true;
       emptySlot.record = rec;
+    } else {
+      const nextIdx = slots.length;
+      const seqLabel = !isNaN(parsedNum) && parsedNum > 0 ? parsedNum : nextIdx + 1;
+      slots.push({
+        index: nextIdx,
+        seq: seqLabel,
+        code: rec.code || `${prefix}-${String(seqLabel).padStart(4, '0')}`,
+        scanned: true,
+        record: rec,
+        overflow: true
+      });
     }
   });
 
@@ -2044,27 +2183,33 @@ function inspectPalmSquare(parcelName, slotIdx) {
     const bCount = r.totalBunches || ((r.ranges?.r1_2 || 0) + (r.ranges?.r2_5 || 0) + (r.ranges?.r5_8 || 0));
     titleEl.textContent = `🌴 ${r.code} • ${t('lblLegendScanned')}`;
     bodyEl.innerHTML = `
-      <div class="detail-row"><span>Identifiant:</span><strong>${r.code}</strong></div>
-      <div class="detail-row"><span>${currentLang === 'fr' ? 'Parcelle / Ligne' : 'القطعة / الخط'}:</span><strong>${r.parcel || parcelName} ${r.line ? '• ' + r.line : ''}</strong></div>
-      <div class="detail-row"><span>${t('lblVariety')}:</span><strong>${r.variety || 'مجهول'}</strong></div>
-      <div class="detail-row"><span>${t('lblNet')}:</span><strong>${r.net || '-'}</strong></div>
-      <div class="detail-row"><span>${t('lblPollination')}:</span><strong>${r.pollination || '-'} (${r.pollCount || 0})</strong></div>
-      <div class="detail-row"><span>${t('lblCleaning')}:</span><strong>${r.cleaning || '-'}</strong></div>
-      <div class="detail-row"><span>${currentLang === 'fr' ? 'Régimes' : 'العراجين'}:</span><strong>${bCount} (1-2: ${r.ranges?.r1_2 || 0} • 2-5: ${r.ranges?.r2_5 || 0} • 5-8: ${r.ranges?.r5_8 || 0})</strong></div>
-      <div class="detail-row"><span>${currentLang === 'fr' ? 'Poids / Tonnage' : 'الوزن / الطوناج'}:</span><strong>${Number(r.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(r.weight)} ${t('tonUnit')})</strong></div>
-      <div class="detail-row"><span>${currentLang === 'fr' ? 'Ouvrier' : 'العامل'}:</span><strong>${r.worker || '-'}</strong></div>
-      ${r.note ? `<div class="detail-row"><span>Note:</span><strong>${r.note}</strong></div>` : ''}
+      <div class="detail-row"><span>Identifiant:</span><strong>${escapeHtml(r.code)}</strong></div>
+      <div class="detail-row"><span>${escapeHtml(currentLang === 'fr' ? 'Parcelle / Ligne' : 'القطعة / الخط')}:</span><strong>${escapeHtml(r.parcel || parcelName)}${r.line ? ' • ' + escapeHtml(r.line) : ''}</strong></div>
+      <div class="detail-row"><span>${escapeHtml(t('lblVariety'))}:</span><strong>${escapeHtml(r.variety || 'مجهول')}</strong></div>
+      <div class="detail-row"><span>${escapeHtml(t('lblNet'))}:</span><strong>${escapeHtml(r.net || '-')}</strong></div>
+      <div class="detail-row"><span>${escapeHtml(t('lblPollination'))}:</span><strong>${escapeHtml(r.pollination || '-')} (${Number(r.pollCount || 0)})</strong></div>
+      <div class="detail-row"><span>${escapeHtml(t('lblCleaning'))}:</span><strong>${escapeHtml(r.cleaning || '-')}</strong></div>
+      <div class="detail-row"><span>${escapeHtml(currentLang === 'fr' ? 'Régimes' : 'العراجين')}:</span><strong>${bCount} (1-2: ${Number(r.ranges?.r1_2 || 0)} • 2-5: ${Number(r.ranges?.r2_5 || 0)} • 5-8: ${Number(r.ranges?.r5_8 || 0)})</strong></div>
+      <div class="detail-row"><span>${escapeHtml(currentLang === 'fr' ? 'Poids / Tonnage' : 'الوزن / الطوناج')}:</span><strong>${Number(r.weight || 0).toFixed(1)} ${escapeHtml(t('kgUnit'))} (${kgToTonage(r.weight)} ${escapeHtml(t('tonUnit'))})</strong></div>
+      <div class="detail-row"><span>${escapeHtml(currentLang === 'fr' ? 'Ouvrier' : 'العامل')}:</span><strong>${escapeHtml(r.worker || '-')}</strong></div>
+      ${r.note ? `<div class="detail-row"><span>Note:</span><strong>${escapeHtml(r.note)}</strong></div>` : ''}
     `;
-    actionsEl.innerHTML = `<button type="button" class="btn btn-sm btn-primary" onclick="closeModal('palmDetailModal');openPalmEditor('${r.code.replace(/'/g, "\\'")}','${parcelName}','${String(slot.seq).padStart(4,'0')}')">${t('btnEditLast')}</button>`;
+    const jsCode = escapeHtml(escapeJsArg(r.code));
+    const jsParcel = escapeHtml(escapeJsArg(parcelName));
+    const jsNum = escapeHtml(escapeJsArg(String(slot.seq).padStart(4, '0')));
+    actionsEl.innerHTML = `<button type="button" class="btn btn-sm btn-primary" onclick="closeModal('palmDetailModal');openPalmEditor('${jsCode}','${jsParcel}','${jsNum}')">${escapeHtml(t('btnEditLast'))}</button>`;
   } else {
     titleEl.textContent = `⬜ ${slot.code} • ${t('lblLegendUnscanned')}`;
     bodyEl.innerHTML = `
       <p style="font-size:13px;color:var(--text-light);margin-bottom:10px">
-        ${currentLang === 'fr' ? `Case #${slot.seq} dans ${parcelName} non enregistrée.` : `المربع رقم #${slot.seq} في القطعة ${parcelName} لم يُسجَّل بعد.`}
+        ${escapeHtml(currentLang === 'fr' ? `Case #${slot.seq} dans ${parcelName} non enregistrée.` : `المربع رقم #${slot.seq} في القطعة ${parcelName} لم يُسجَّل بعد.`)}
       </p>
-      <div class="detail-row"><span>Identifiant:</span><strong>${slot.code}</strong></div>
+      <div class="detail-row"><span>Identifiant:</span><strong>${escapeHtml(slot.code)}</strong></div>
     `;
-    actionsEl.innerHTML = `<button type="button" class="btn btn-sm btn-primary" onclick="closeModal('palmDetailModal');openPalmEditor('${slot.code}','${parcelName}','${String(slot.seq).padStart(4,'0')}')">📷 ${currentLang === 'fr' ? 'Enregistrer' : 'تسجيل هذه النخلة الآن'}</button>`;
+    const jsCode = escapeHtml(escapeJsArg(slot.code));
+    const jsParcel = escapeHtml(escapeJsArg(parcelName));
+    const jsNum = escapeHtml(escapeJsArg(String(slot.seq).padStart(4, '0')));
+    actionsEl.innerHTML = `<button type="button" class="btn btn-sm btn-primary" onclick="closeModal('palmDetailModal');openPalmEditor('${jsCode}','${jsParcel}','${jsNum}')">📷 ${escapeHtml(currentLang === 'fr' ? 'Enregistrer' : 'تسجيل هذه النخلة الآن')}</button>`;
   }
 
   modal.classList.add('show');
@@ -2251,26 +2396,27 @@ function refreshDashboard() {
         (statusFilter === 'UNSCANNED' && !slot.scanned);
 
       const hiddenClass = (matchesSearch && matchesVariety && matchesStatus) ? '' : ' hidden-sq';
-      const stateClass = slot.scanned ? ' scanned' : '';
+      const stateClass = slot.scanned ? getPalmSquareStatusClass(rec) : '';
       const titleTip = slot.scanned
-        ? `${rec.code} • ${rec.variety} • ${Number(rec.weight || 0).toFixed(1)} ${t('kgUnit')}`
-        : `${slot.code} • ${t('lblLegendUnscanned')}`;
+        ? escapeHtml(`${rec.code} • ${rec.variety} • ${Number(rec.weight || 0).toFixed(1)} ${t('kgUnit')}${rec.note ? ' • ' + rec.note : ''}`)
+        : escapeHtml(`${slot.code} • ${t('lblLegendUnscanned')}`);
+      const jsName = escapeHtml(escapeJsArg(name));
 
-      return `<button type="button" class="palm-sq${stateClass}${hiddenClass}" title="${titleTip}" onclick="inspectPalmSquare('${name}',${slot.index})">${slot.seq}</button>`;
+      return `<button type="button" class="palm-sq${stateClass}${hiddenClass}" title="${titleTip}" onclick="inspectPalmSquare('${jsName}',${slot.index})">${slot.seq}</button>`;
     }).join('');
 
     parcelHtml += `
     <div class="parcel-item">
       <div class="parcel-header">
-        <span class="parcel-name">📦 ${currentLang === 'fr' ? 'Parcelle' : 'قطعة'} ${p.name} • <span style="color:var(--palm-green)">${pTon} ${t('tonUnit')}</span></span>
-        <span class="parcel-weight">${pk.toFixed(1)} ${t('kgUnit')} (${pScanned}/${cap} • ${pScanPct}%)</span>
+        <span class="parcel-name">📦 ${currentLang === 'fr' ? 'Parcelle' : 'قطعة'} ${escapeHtml(p.name)} • <span style="color:var(--palm-green)">${pTon} ${escapeHtml(t('tonUnit'))}</span></span>
+        <span class="parcel-weight">${pk.toFixed(1)} ${escapeHtml(t('kgUnit'))} (${pScanned}/${cap} • ${pScanPct}%)</span>
       </div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
       <div class="parcel-details">
-        <span>${t('lblLegendScanned')}: <strong>${pScanned}</strong> / ${cap}</span>
+        <span>${escapeHtml(t('lblLegendScanned'))}: <strong>${pScanned}</strong> / ${cap}</span>
         <span>${currentLang === 'fr' ? 'Restants' : 'متبقية'}: <strong>${Math.max(0, cap - pScanned)}</strong></span>
         <span>${currentLang === 'fr' ? 'Régimes' : 'عراجين'}: <strong>${pBunches}</strong></span>
-        <span>${currentLang === 'fr' ? 'Tonnage' : 'الطوناج'}: <strong>${pTon} ${t('tonUnit')}</strong></span>
+        <span>${currentLang === 'fr' ? 'Tonnage' : 'الطوناج'}: <strong>${pTon} ${escapeHtml(t('tonUnit'))}</strong></span>
       </div>
       <div class="palm-squares-grid">${squaresHtml}</div>
     </div>`;
@@ -2280,10 +2426,10 @@ function refreshDashboard() {
 
   const totalVarietyKg = Object.values(varietyStats).reduce((acc, item) => acc + Number(item.kg || 0), 0);
   const varietyRowsOrder = [
-    { key: 'مجهول', label: 'مجهول' },
-    { key: 'بوفقوس', label: 'بوفقوس' },
-    { key: 'النجدة', label: 'النجدة' },
-    { key: 'غير معروف', label: 'غير معروف' }
+    { key: 'مجهول', label: currentLang === 'fr' ? 'Medjool (مجهول)' : 'مجهول' },
+    { key: 'بوفقوس', label: currentLang === 'fr' ? 'Boufeggous (بوفقوس)' : 'بوفقوس' },
+    { key: 'النجدة', label: currentLang === 'fr' ? 'Najda (النجدة)' : 'النجدة' },
+    { key: 'غير معروف', label: currentLang === 'fr' ? 'Inconnu' : 'غير معروف' }
   ];
 
   const varietyBarsHtml = varietyRowsOrder.map(item => {
@@ -2293,12 +2439,12 @@ function refreshDashboard() {
     const summaryInline = `${st.kg.toFixed(1)} ${t('kgUnit')} (${kgToTonage(st.kg)} ${t('tonUnit')}) • ${bCount} ${currentLang === 'fr' ? 'rég.' : 'عرجون'}`;
 
     return `
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border-color,#e5dec9);border-radius:10px;background:#fff;margin-bottom:8px">
-        <div style="min-width:95px;font-weight:700;font-size:14px">${item.label}</div>
-        <div style="flex:1;height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden">
-          <div style="width:${pct.toFixed(1)}%;height:100%;background:#16a34a;border-radius:999px;transition:width 0.3s ease"></div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);margin-bottom:8px;flex-wrap:wrap">
+        <div style="min-width:110px;font-weight:700;font-size:14px">${escapeHtml(item.label)}</div>
+        <div style="flex:1;min-width:120px;height:12px;background:var(--surface-soft);border-radius:999px;overflow:hidden">
+          <div style="width:${pct.toFixed(1)}%;height:100%;background:var(--palm-green);border-radius:999px;transition:width 0.3s ease"></div>
         </div>
-        <div style="min-width:155px;text-align:end;font-weight:700;font-size:13px;white-space:nowrap">${summaryInline}</div>
+        <div style="min-width:155px;text-align:end;font-weight:700;font-size:13px;white-space:nowrap">${escapeHtml(summaryInline)}</div>
       </div>
     `;
   }).join('');
@@ -2307,16 +2453,16 @@ function refreshDashboard() {
     <div style="margin-bottom:14px">${varietyBarsHtml}</div>
     <div class="mini-grid">
       <div class="mini-box">
-        <div class="mini-box-title">✂️ ${t('lblCleaning')}</div>
-        <div class="mini-box-sub">${t('cleanOk')}: <strong>${cleaningStats['منقية']}</strong> • ${t('cleanThorns')}: <strong>${cleaningStats['فيها أشواك']}</strong> • ${t('cleanWeeds')}: <strong>${cleaningStats['فيها ربيع']}</strong></div>
+        <div class="mini-box-title">✂️ ${escapeHtml(t('lblCleaning'))}</div>
+        <div class="mini-box-sub">${escapeHtml(t('cleanOk'))}: <strong>${cleaningStats['منقية']}</strong> • ${escapeHtml(t('cleanThorns'))}: <strong>${cleaningStats['فيها أشواك']}</strong> • ${escapeHtml(t('cleanWeeds'))}: <strong>${cleaningStats['فيها ربيع']}</strong></div>
       </div>
       <div class="mini-box">
-        <div class="mini-box-title">🌼 ${t('lblPollination')} & ${t('lblNet')}</div>
-        <div class="mini-box-sub">${t('pollYes')}: <strong>${pollinatedCount}</strong> • ${t('pollNo')}: <strong>${unpollinatedCount}</strong> • ${t('netYes')}: <strong>${netYesCount}</strong> / ${t('netNo')}: <strong>${netNoCount}</strong></div>
+        <div class="mini-box-title">🌼 ${escapeHtml(t('lblPollination'))} &amp; ${escapeHtml(t('lblNet'))}</div>
+        <div class="mini-box-sub">${escapeHtml(t('pollYes'))}: <strong>${pollinatedCount}</strong> • ${escapeHtml(t('pollNo'))}: <strong>${unpollinatedCount}</strong> • ${escapeHtml(t('netYes'))}: <strong>${netYesCount}</strong> / ${escapeHtml(t('netNo'))}: <strong>${netNoCount}</strong></div>
       </div>
       <div class="mini-box">
-        <div class="mini-box-title">⚖️ ${t('lblBunchesSection')}</div>
-        <div class="mini-box-sub">1-2 ${t('kgUnit')}: <strong>${rangeTotals.r1_2}</strong> • 2-5 ${t('kgUnit')}: <strong>${rangeTotals.r2_5}</strong> • 5-8 ${t('kgUnit')}: <strong>${rangeTotals.r5_8}</strong></div>
+        <div class="mini-box-title">⚖️ ${escapeHtml(t('lblBunchesSection'))}</div>
+        <div class="mini-box-sub">1-2 ${escapeHtml(t('kgUnit'))}: <strong>${rangeTotals.r1_2}</strong> • 2-5 ${escapeHtml(t('kgUnit'))}: <strong>${rangeTotals.r2_5}</strong> • 5-8 ${escapeHtml(t('kgUnit'))}: <strong>${rangeTotals.r5_8}</strong></div>
       </div>
     </div>
   `;
@@ -2325,15 +2471,15 @@ function refreshDashboard() {
   const workersHtml = workerEntries.length
     ? workerEntries.map(([wName, st]) => `
         <div class="mini-box">
-          <div class="mini-box-title">👷 ${wName}</div>
+          <div class="mini-box-title">👷 ${escapeHtml(wName)}</div>
           <div class="mini-box-val">${st.palms}</div>
-          <div class="mini-box-sub">${st.kg.toFixed(1)} ${t('kgUnit')} (${kgToTonage(st.kg)} ${t('tonUnit')})</div>
+          <div class="mini-box-sub">${st.kg.toFixed(1)} ${escapeHtml(t('kgUnit'))} (${kgToTonage(st.kg)} ${escapeHtml(t('tonUnit'))})</div>
         </div>
       `).join('')
     : `<div class="mini-box"><div class="mini-box-sub">${currentLang === 'fr' ? 'Aucun enregistrement' : 'لا توجد سجلات عمال بعد'}</div></div>`;
 
   const alertsHtml = alerts.length
-    ? `<div class="alert-list">${alerts.slice(0, 6).map(msg => `<div class="alert-pill">⚠️ ${msg}</div>`).join('')}</div>`
+    ? `<div class="alert-list">${alerts.slice(0, 6).map(msg => `<div class="alert-pill">⚠️ ${escapeHtml(msg)}</div>`).join('')}</div>`
     : `<div class="alert-ok">✅ ${currentLang === 'fr' ? 'Aucune alerte.' : 'لا توجد تنبيهات نواقص أو عراجين غير موزعة حالياً.'}</div>`;
 
   document.getElementById('workersAndAlertsSection').innerHTML = `
@@ -2354,13 +2500,13 @@ function refreshDashboard() {
     scansHtml += `
     <div class="scan-item">
       <div class="scan-item-info">
-        <span class="scan-item-code">${s.code}</span>
-        <span style="font-size:11px;color:var(--text-light)">${locLabel}</span>
-        <span class="scan-item-worker">${s.worker}</span>
+        <span class="scan-item-code">${escapeHtml(s.code)}</span>
+        <span style="font-size:11px;color:var(--text-light)">${escapeHtml(locLabel)}</span>
+        <span class="scan-item-worker">${escapeHtml(s.worker)}</span>
       </div>
       <div style="text-align:left">
-        <div class="scan-item-weight">${Number(s.weight || 0).toFixed(1)} ${t('kgUnit')} (${kgToTonage(s.weight)} ${t('tonUnit')})</div>
-        <div style="font-size:11px;color:var(--text-light)">${time}</div>
+        <div class="scan-item-weight">${Number(s.weight || 0).toFixed(1)} ${escapeHtml(t('kgUnit'))} (${kgToTonage(s.weight)} ${escapeHtml(t('tonUnit'))})</div>
+        <div style="font-size:11px;color:var(--text-light)">${escapeHtml(time)}</div>
       </div>
     </div>`;
   });
@@ -2521,7 +2667,7 @@ function buildCSVString(rows) {
   ];
 
   const escapeCell = (val) => {
-    const s = String(val ?? '').replace(/"/g, '""');
+    const s = neutralizeCsvCell(val).replace(/"/g, '""');
     return `"${s}"`;
   };
 
@@ -2578,149 +2724,126 @@ function downloadFilteredCSV() {
   triggerFileDownload(blob, filename);
 }
 
-function buildDirectTablePDFBlob(titleLine, metaLine, tableHeaders, tableRows) {
-  const escPdf = (str) => String(str ?? '')
-    .replace(/[^\x20-\x7E]/g, (ch) => {
-      const map = {
-        'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'ç': 'c', 'ô': 'o', 'ù': 'u',
-        '—': '-', '–': '-', '•': '*', '’': "'"
-      };
-      return map[ch] || '?';
-    })
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
+function printHtmlDocument(htmlContent) {
+  const existing = document.getElementById('farmupPrintFrame');
+  if (existing) existing.remove();
 
-  const pageW = 842;
-  const pageH = 595;
-  const marginX = 28;
-  const usableW = pageW - marginX * 2;
-  const cols = tableHeaders.length;
-  const colW = usableW / cols;
-  const rowH = 18;
+  const iframe = document.createElement('iframe');
+  iframe.id = 'farmupPrintFrame';
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
 
-  const pages = [];
-  let curOps = [];
-  let y = pageH - 42;
+  const doc = iframe.contentWindow.document;
+  doc.open();
+  doc.write(htmlContent);
+  doc.close();
 
-  const startPage = () => {
-    curOps = [];
-    y = pageH - 42;
-    curOps.push('BT /F2 13 Tf');
-    curOps.push(`${marginX} ${y} Td (${escPdf(titleLine)}) Tj ET`);
-    y -= 16;
-    curOps.push('BT /F1 9 Tf');
-    curOps.push(`${marginX} ${y} Td (${escPdf(metaLine)}) Tj ET`);
-    y -= 20;
-
-    curOps.push('0.18 0.42 0.23 rg');
-    curOps.push(`${marginX} ${y - 4} ${usableW} ${rowH} re f`);
-    curOps.push('1 1 1 rg BT /F2 8 Tf');
-    tableHeaders.forEach((h, idx) => {
-      const tx = marginX + idx * colW + 4;
-      const cellTxt = escPdf(String(h).slice(0, 14));
-      curOps.push(`${tx} ${y + 2} Td (${cellTxt}) Tj`);
-      curOps.push(`${-tx} ${-(y + 2)} Td`);
-    });
-    curOps.push('ET 0 0 0 rg');
-    y -= rowH;
-  };
-
-  const flushPage = () => {
-    pages.push(curOps.join('\n'));
-  };
-
-  startPage();
-
-  tableRows.forEach((rCells, rIdx) => {
-    if (y - rowH < 32) {
-      flushPage();
-      startPage();
+  const triggerPrint = () => {
+    try {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    } catch (e) {
+      showToast(currentLang === 'fr' ? 'Impression indisponible' : 'تعذّرت الطباعة', false);
     }
-    if (rIdx % 2 === 1) {
-      curOps.push('0.96 0.93 0.88 rg');
-      curOps.push(`${marginX} ${y - 4} ${usableW} ${rowH} re f`);
-      curOps.push('0 0 0 rg');
-    }
-    curOps.push('0.82 0.77 0.70 RG 0.4 w');
-    curOps.push(`${marginX} ${y - 4} m ${marginX + usableW} ${y - 4} l S`);
-
-    curOps.push('BT /F1 8 Tf');
-    rCells.forEach((val, cIdx) => {
-      const tx = marginX + cIdx * colW + 4;
-      const cellTxt = escPdf(String(val ?? '').slice(0, 16));
-      curOps.push(`${tx} ${y + 2} Td (${cellTxt}) Tj`);
-      curOps.push(`${-tx} ${-(y + 2)} Td`);
-    });
-    curOps.push('ET');
-    y -= rowH;
-  });
-
-  flushPage();
-
-  const objects = [];
-  const addObj = (body) => {
-    objects.push(body);
-    return objects.length;
+    setTimeout(() => iframe.remove(), 1500);
   };
 
-  const catalogId = addObj('');
-  const pagesId = addObj('');
-  const fontRegId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
-  const fontBoldId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
-
-  const pageIds = pages.map(streamStr => {
-    const contentId = addObj(`<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream`);
-    return addObj(
-      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> >> ` +
-      `/Contents ${contentId} 0 R >>`
-    );
-  });
-
-  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
-  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
-
-  let pdf = '%PDF-1.4\n';
-  const offsets = [0];
-  objects.forEach((objBody, i) => {
-    offsets.push(pdf.length);
-    pdf += `${i + 1} 0 obj\n${objBody}\nendobj\n`;
-  });
-  const xrefPos = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n`;
-  pdf += '0000000000 65535 f \n';
-  for (let i = 1; i <= objects.length; i++) {
-    pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  if (iframe.contentDocument.readyState === 'complete') {
+    setTimeout(triggerPrint, 250);
+  } else {
+    iframe.onload = () => setTimeout(triggerPrint, 250);
   }
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-
-  return new Blob([pdf], { type: 'application/pdf' });
 }
 
 function downloadFilteredPDF() {
   const { rows, cat, parcelSel } = getExportRows();
+  const isFr = currentLang === 'fr';
+  const dir = isFr ? 'ltr' : 'rtl';
+  const lang = isFr ? 'fr' : 'ar';
   const totalKg = rows.reduce((s, r) => s + (parseFloat(r.weight) || 0), 0);
   const totalB = rows.reduce((s, r) => s + (parseInt(r.totalBunches, 10) || 0), 0);
+  const dateStr = new Date().toLocaleString(isFr ? 'fr-FR' : 'ar-MA');
 
-  const titleLine = `FarmUp - Tableau Rapport (${cat} | Parcelle: ${parcelSel})`;
-  const metaLine = `Total Lignes: ${rows.length} | Total Regimes: ${totalB} | Poids: ${totalKg.toFixed(1)} kg (${kgToTonage(totalKg)} t) | Date: ${new Date().toLocaleDateString('fr-FR')}`;
+  const headers = isFr
+    ? ['ID', 'Parcelle', 'Ligne', 'N°', 'Statut', 'Variété', 'Filet', 'Pollinisation', 'Nettoyage', 'Régimes', 'Poids (kg)', 'Tonnage (t)', 'Ouvrier', 'Note', 'Date']
+    : ['المعرّف', 'القطعة', 'الخط', 'الرقم', 'الحالة', 'الصنف', 'الشبكة', 'التلقيح', 'التنقية', 'العراجين', 'الوزن (كغ)', 'الطوناج (طن)', 'العامل', 'ملاحظة', 'التاريخ'];
 
-  const pdfHeaders = [
-    'ID', 'Parcelle', 'Ligne', 'N°', 'Variete', 'Filet',
-    'Pollinisation', 'NbPoll', 'Nettoyage', 'Regimes',
-    '1-2kg', '2-5kg', '5-8kg', 'Kg', 'Tonnage', 'Ouvrier', 'Date'
-  ];
+  const title = isFr
+    ? `FarmUp — Rapport (${cat} • Parcelle: ${parcelSel})`
+    : `FarmUp — تقرير الضيعة (${cat} • القطعة: ${parcelSel})`;
 
-  const pdfRows = rows.map(r => [
-    r.identifiant, r.parcel, r.line || '-', r.num || '-', r.variety, r.net,
-    r.pollination, r.pollCount, r.cleaning, r.totalBunches,
-    r.r1_2, r.r2_5, r.r5_8, r.weight, r.tonage, r.worker, r.date
-  ]);
+  const bodyRows = rows.length
+    ? rows.map(r => `
+      <tr>
+        <td><strong>${escapeHtml(r.identifiant)}</strong></td>
+        <td>${escapeHtml(r.parcel)}</td>
+        <td>${escapeHtml(r.line || '-')}</td>
+        <td>${escapeHtml(r.num || '-')}</td>
+        <td>${escapeHtml(r.status || '-')}</td>
+        <td>${escapeHtml(r.variety || '-')}</td>
+        <td>${escapeHtml(r.net || '-')}</td>
+        <td>${escapeHtml(r.pollination || '-')}${r.pollCount ? ` (${Number(r.pollCount)})` : ''}</td>
+        <td>${escapeHtml(r.cleaning || '-')}</td>
+        <td>${Number(r.totalBunches || 0)}</td>
+        <td>${escapeHtml(r.weight)}</td>
+        <td>${escapeHtml(r.tonage)}</td>
+        <td>${escapeHtml(r.worker || '-')}</td>
+        <td>${escapeHtml(r.note || '')}</td>
+        <td>${escapeHtml(r.date || '')}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="${headers.length}" style="text-align:center;padding:18px;color:#6b7280">${isFr ? 'Aucune donnée' : 'لا توجد بيانات مطابقة'}</td></tr>`;
 
-  const blob = buildDirectTablePDFBlob(titleLine, metaLine, pdfHeaders, pdfRows);
-  const filename = `${getExportFileBaseName(cat, parcelSel)}.pdf`;
-  triggerFileDownload(blob, filename);
+  const html = `<!DOCTYPE html>
+<html lang="${lang}" dir="${dir}">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(title)}</title>
+<style>
+  @page { size: A4 landscape; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Noto Kufi Arabic', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; color: #3E2A1A; margin: 0; padding: 0; font-size: 11px; }
+  .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2E6B3A; padding-bottom: 10px; margin-bottom: 12px; }
+  .brand { font-size: 18px; font-weight: 800; color: #2E6B3A; }
+  .meta { font-size: 11px; color: #7A6F60; }
+  .kpis { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .kpi { border: 1px solid #E3D6C3; background: #F5EBDD; border-radius: 8px; padding: 8px 12px; min-width: 130px; }
+  .kpi-val { font-size: 15px; font-weight: 800; color: #2E6B3A; }
+  .kpi-lbl { font-size: 10px; color: #7A6F60; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5px; }
+  th { background: #2E6B3A; color: #fff; padding: 6px 5px; text-align: start; font-weight: 700; white-space: nowrap; }
+  td { border-bottom: 1px solid #E3D6C3; padding: 5px; vertical-align: top; }
+  tr:nth-child(even) td { background: #FBF7F0; }
+  .footer { margin-top: 10px; font-size: 10px; color: #7A6F60; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">🌴 ${escapeHtml(title)}</div>
+      <div class="meta">${escapeHtml(isFr ? 'Généré le' : 'تاريخ الإصدار')}: ${escapeHtml(dateStr)}</div>
+    </div>
+    <div class="meta">FarmUp • ${escapeHtml(getExportFileBaseName(cat, parcelSel))}</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-val">${rows.length}</div><div class="kpi-lbl">${isFr ? 'Total lignes' : 'عدد السجلات'}</div></div>
+    <div class="kpi"><div class="kpi-val">${totalB}</div><div class="kpi-lbl">${isFr ? 'Total régimes' : 'مجموع العراجين'}</div></div>
+    <div class="kpi"><div class="kpi-val">${totalKg.toFixed(1)} ${escapeHtml(t('kgUnit'))}</div><div class="kpi-lbl">${isFr ? 'Poids total' : 'الوزن الإجمالي'}</div></div>
+    <div class="kpi"><div class="kpi-val">${kgToTonage(totalKg)} ${escapeHtml(t('tonUnit'))}</div><div class="kpi-lbl">${isFr ? 'Tonnage total' : 'الطوناج الإجمالي'}</div></div>
+  </div>
+  <table>
+    <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+    <tbody>${bodyRows}</tbody>
+  </table>
+  <div class="footer">${escapeHtml(isFr ? 'FarmUp — Gestion professionnelle des palmeraies' : 'FarmUp — نظام إدارة ضيعات النخيل')}</div>
+</body>
+</html>`;
+
+  printHtmlDocument(html);
 }
 
 // ===== SUMMARY REPORT MODAL =====
@@ -2759,7 +2882,9 @@ function openSummaryModal() {
 
 function copySummaryText() {
   const txt = document.getElementById('summaryTextarea').value;
-  navigator.clipboard.writeText(txt).catch(() => {});
+  navigator.clipboard.writeText(txt)
+    .then(() => showToast(currentLang === 'fr' ? 'Résumé copié' : 'تم نسخ الملخص', true))
+    .catch(() => showToast(currentLang === 'fr' ? 'Copie impossible' : 'تعذّر النسخ', false));
 }
 
 // ===== ADMIN CONTROLS =====
@@ -2767,7 +2892,7 @@ function showAddParcelModal() {
   if (!isAdmin()) return;
   document.getElementById('addParcelModal').classList.add('show');
   const data = getData();
-  const existingNums = Object.keys(data.parcels).map(k => parseInt(k.replace('P', ''))).filter(n => !isNaN(n));
+  const existingNums = Object.keys(data.parcels).map(k => parseInt(k.replace('P', ''), 10)).filter(n => !isNaN(n));
   const nextNum = existingNums.length ? Math.max(...existingNums) + 1 : 1;
   document.getElementById('newParcelName').value = 'P' + nextNum;
   document.getElementById('newParcelCapacity').value = '250';
@@ -2781,33 +2906,70 @@ function addParcel() {
   const weight = parseFloat(document.getElementById('newParcelWeight').value) || 0;
   if (!name) return;
   const data = getData();
-  if (data.parcels[name]) return;
+  if (data.parcels[name]) {
+    showToast(currentLang === 'fr' ? `La parcelle ${name} existe déjà` : `القطعة ${name} موجودة مسبقاً`, false);
+    return;
+  }
   data.parcels[name] = { name, capacity, initialKg: weight, records: [] };
   saveData(data);
   closeModal('addParcelModal');
   refreshDashboard();
+  showToast(currentLang === 'fr' ? `Parcelle ${name} ajoutée` : `تمت إضافة القطعة ${name}`, true);
+}
+
+function openConfirmModal({ title, message, okLabel, onConfirm }) {
+  const modal = document.getElementById('confirmActionModal');
+  if (!modal) {
+    if (window.confirm(message)) onConfirm();
+    return;
+  }
+  const titleEl = document.getElementById('confirmActionTitle');
+  const msgEl = document.getElementById('confirmActionMessage');
+  const okBtn = document.getElementById('confirmOkBtn');
+  const cancelBtn = document.getElementById('confirmCancelBtn');
+
+  if (titleEl) titleEl.textContent = title || t('confirmTitle');
+  if (msgEl) msgEl.textContent = message || '';
+  if (cancelBtn) cancelBtn.textContent = t('confirmCancel');
+  if (okBtn) {
+    okBtn.textContent = okLabel || t('confirmOk');
+    okBtn.onclick = async () => {
+      closeModal('confirmActionModal');
+      if (typeof onConfirm === 'function') await onConfirm();
+    };
+  }
+  modal.classList.add('show');
 }
 
 async function resetDemo() {
   if (!isAdmin()) return;
-  if (!confirm(currentLang === 'fr' ? 'Réinitialiser toutes les données ?' : 'هل أنت متأكد من إعادة تعيين البيانات؟ سيتم حذف جميع السجلات.')) return;
-  localStorage.removeItem('farmup_data');
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/palms?id=gt.0`, {
-      method: 'DELETE',
-      headers: sbHeaders
-    });
-  } catch (e) {}
-  document.getElementById('lastScannedCard').style.display = 'none';
-  refreshDashboard();
+  openConfirmModal({
+    title: currentLang === 'fr' ? 'Réinitialiser les données' : 'إعادة تعيين البيانات',
+    message: currentLang === 'fr'
+      ? 'Voulez-vous vraiment supprimer tous les enregistrements locaux et distants ?'
+      : 'هل أنت متأكد من إعادة تعيين البيانات؟ سيتم حذف جميع السجلات الحالية.',
+    okLabel: currentLang === 'fr' ? 'Supprimer tout' : 'حذف الكل',
+    onConfirm: async () => {
+      localStorage.removeItem('farmup_data');
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/palms?id=gt.0`, {
+          method: 'DELETE',
+          headers: sbHeaders
+        });
+      } catch (e) {}
+      document.getElementById('lastScannedCard').style.display = 'none';
+      refreshDashboard();
+      showToast(currentLang === 'fr' ? 'Données réinitialisées' : 'تمت إعادة التعيين', true);
+    }
+  });
 }
 
 // ===== QR GENERATOR (ADMIN ONLY - NO LINE) =====
 function generateQRCodes() {
   if (!isAdmin()) return;
   const prefix = (document.getElementById('qrPrefix').value || '').trim().toUpperCase();
-  const count = parseInt(document.getElementById('qrCount').value) || 4;
-  const start = parseInt(document.getElementById('qrStart').value) || 1;
+  const count = Math.min(100, Math.max(1, parseInt(document.getElementById('qrCount').value, 10) || 4));
+  const start = Math.max(1, parseInt(document.getElementById('qrStart').value, 10) || 1);
   const grid = document.getElementById('qrCodesGrid');
   grid.innerHTML = '';
 
@@ -2831,7 +2993,9 @@ function generateQRCodes() {
     copyBtn.className = 'qr-copy-btn';
     copyBtn.textContent = currentLang === 'fr' ? '📋 Copier' : '📋 نسخ الرمز';
     copyBtn.onclick = () => {
-      navigator.clipboard.writeText(code).catch(() => {});
+      navigator.clipboard.writeText(code)
+        .then(() => showToast(currentLang === 'fr' ? `Copié : ${code}` : `تم نسخ ${code}`, true))
+        .catch(() => {});
     };
     item.appendChild(copyBtn);
     grid.appendChild(item);
@@ -2847,6 +3011,51 @@ function generateQRCodes() {
   }
 }
 
+function printQRCodes() {
+  if (!isAdmin()) return;
+  const grid = document.getElementById('qrCodesGrid');
+  if (!grid || !grid.querySelectorAll('.qr-item').length) {
+    generateQRCodes();
+  }
+  const items = Array.from(grid.querySelectorAll('.qr-item'));
+  if (!items.length) return;
+
+  const cardsHtml = items.map(item => {
+    const codeText = item.querySelector('.qr-code-text')?.textContent || '';
+    const canvas = item.querySelector('canvas');
+    const img = item.querySelector('img');
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+    if (!dataUrl) return '';
+    return `
+      <div class="label-card">
+        <div class="label-brand">FarmUp</div>
+        <img src="${dataUrl}" alt="${escapeHtml(codeText)}" width="115" height="115">
+        <div class="label-code">${escapeHtml(codeText)}</div>
+      </div>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html>
+<html lang="${currentLang}" dir="${currentLang === 'fr' ? 'ltr' : 'rtl'}">
+<head>
+<meta charset="UTF-8">
+<title>FarmUp QR Labels</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Plus Jakarta Sans', 'Noto Kufi Arabic', system-ui, sans-serif; margin: 0; color: #3E2A1A; }
+  .sheet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .label-card { border: 1px dashed #7A6F60; border-radius: 8px; padding: 10px 6px; text-align: center; page-break-inside: avoid; }
+  .label-brand { font-size: 10px; font-weight: 800; color: #2E6B3A; margin-bottom: 4px; letter-spacing: 0.5px; }
+  .label-card img { display: block; margin: 0 auto 6px; }
+  .label-code { font-size: 13px; font-weight: 800; direction: ltr; }
+</style>
+</head>
+<body><div class="sheet">${cardsHtml}</div></body>
+</html>`;
+
+  printHtmlDocument(html);
+}
+
 // ===== MODALS =====
 function closeModal(id) {
   document.getElementById(id).classList.remove('show');
@@ -2858,20 +3067,26 @@ document.querySelectorAll('.modal-overlay').forEach(overlay => {
   });
 });
 
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.show').forEach(overlay => overlay.classList.remove('show'));
+  }
+});
+
 // ===== TOAST WITH CHECKMARK DRAW =====
 function showToast(msg, withCheck = false) {
   const toast = document.getElementById('toast');
   if (!toast) return;
   const cleanMsg = String(msg).replace(/\s*✓\s*$/, '').trim();
   if (withCheck) {
-    toast.innerHTML = `${buildCheckmarkSvgHtml()}<span>${cleanMsg}</span>`;
+    toast.innerHTML = `${buildCheckmarkSvgHtml()}<span>${escapeHtml(cleanMsg)}</span>`;
   } else {
     toast.textContent = msg;
   }
   toast.classList.remove('show');
   void toast.offsetWidth;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 1800);
+  setTimeout(() => toast.classList.remove('show'), 2100);
 }
 
 // ===== AUTO SYNC WHEN CONNECTION RETURNS =====
